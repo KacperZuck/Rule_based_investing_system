@@ -13,21 +13,6 @@ class Manager():
         self.df_data = pd.DataFrame()
         self.df_signals = pd.DataFrame()
         self.df_strategy_results = pd.DataFrame()
-        self.asset_path = path
-
-        if path and os.path.exists(path):
-            self.load_config(path)
-        if config:
-            self.setup_fromInit(config)
-
-    def setup_fromInit(self, config):
-        for i in config:
-            source = i.get("source") or i.get("columns") or "CLOSE"
-            self.get_or_create_indicator(
-                i.get("type"),
-                i.get("params", []),
-                source
-            )
 
     def get_or_create_indicator(self, type, params, columns="CLOSE"):
         """sprawdza czy wskaznik o tych parametrach juz istnieje."""
@@ -53,6 +38,20 @@ class Manager():
 
         return self.indicators[unique_name]
 
+    def get_calculated_indicator(self, indicator_name):
+        """Leniwe ładowanie: oblicza i dokleja wyniki wskaźnika tylko, jeśli nie były wcześniej policzone."""
+        indicator = self.indicators.get(indicator_name)
+        if not indicator:
+            return None
+
+        # Oblicz tylko wtedy, gdy wyniki są puste
+        if indicator.results is None or indicator.results.empty:
+            print(f"Obliczanie wskaźnika na pełnych danych: {indicator_name}")
+            new_data = indicator.count(self.df_data)
+            self.df_data = pd.concat([self.df_data, new_data], axis=1)
+
+        return indicator
+
     def add_custom_strategy(self, name, signal_configs):
         """
         Tworzy strategię na podstawie listy konfiguracji sygnałów z GUI.
@@ -76,12 +75,7 @@ class Manager():
         return True
 
     def calculate(self, df):
-        data = [df]
-        for name, i in self.indicators.items():
-            print(f"{name}__:")
-            data.append(i.count(df))
-        self.df_data = pd.concat(data, axis=1)
-        # return self.df_data
+        self.df_data = df.copy()
 
     def calculate_signals(self, price_df):
 
@@ -134,10 +128,7 @@ class Manager():
             )
 
         self.df_signals = signals_data
-
         self.df_strategy_results = final_signals
-
-        # return self.df_strategy_results
 
     def calculate_new_candle(self, df):
         active_indicator_names = set()

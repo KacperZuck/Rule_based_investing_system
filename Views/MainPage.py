@@ -3,30 +3,45 @@ import streamlit as st
 import pandas as pd
 import time
 
+from IPython.core.magics import display
+
 from Data.Database import Database
 from Data.Market import MarketRepository
 from Data.User import UserRepository
 from Data.Assets import AssetsRepository
 from Data.Strategies import StrategiesRepository
+from Logic.Managers.UserManager import UserManager
 
 
 def render_dashboard():
 
+    df_instruments = st.session_state.market_repo.get_instruments_main_page()
+    df_strategies = st.session_state.strategy_repo.get_strategies_main_page()
+    df_indicators = st.session_state.strategy_repo.get_indicators_main_page()
+    user_id = st.session_state.logged_user_id
+
     st.title("RBIS - Regułowy system inwestycyjny")
     with st.sidebar:
         st.header("Portfel")
-        balance = st.session_state.user_repo.get_wallet(st.session_state.logged_user_id)
+        balance = st.session_state.user_repo.get_wallet(user_id)
         st.metric("Aktualne środki", f"{balance:.2f}") # TODO __ WALUTA
         st.divider()
-        st.subheader("Strategie")
-        st.info("NARAZIE BRAK \nbedzie --> listę z asset_repo.get_portfolio_dashboard()  ")
+        st.subheader("Twoje pozycje i strategie")
+        user_assets = st.session_state.asset_repo.get_portfolio_dashboard(user_id)
+        asset_tab = st.tabs(["Pozycje", "Strategie", "Instrumenty"])
+        with asset_tab[0]:
+           # st.write("Pozycje i strategie")
+            if not user_assets.empty:
+                cols = [col for col in user_assets.columns if 'id' in col.lower()]
+                display = user_assets.drop(columns=cols)
+                st.dataframe(display, width='stretch', hide_index=True)
+                st.divider()
+            else:
+                st.info("Brak przypisanych strategii")
+
+        # st.info("NARAZIE BRAK \nbedzie --> listę z asset_repo.get_portfolio_dashboard()  ")
 
     st.subheader("Główny widok")
-    # df_instruments = st.session_state.market_repo.get_all_instruments()
-    df_instruments = st.session_state.market_repo.get_instruments_main_page()
-    # df_strategies = st.session_state.strategy_repo.get_all_strategy()
-    df_strategies = st.session_state.strategy_repo.get_strategies_main_page()
-    df_indicators = st.session_state.strategy_repo.get_indicators_main_page()
 
     tab1, tab2, tab3 = st.tabs([
         "Instrumenty", "Strategie", "Wskaźniki"
@@ -54,9 +69,12 @@ def render_dashboard():
                         st.write(f"**{ticker}**")
                         st.caption(name)
                         if st.button(f"Analizuj {ticker}", key=f"btn_analyze_{ticker}"):
-                            st.session_state.selected_ticker = ticker
-                            st.session_state.current_page = "Dashbord"
-                            st.rerun()
+                            if (st.session_state.get("selected_ticker") != ticker):
+                                st.session_state.selected_ticker = ticker
+                                # df = st.session_state.market_repo.get_candles(ticker)
+                                # st.session_state.full_df = df
+                                st.session_state.current_page = "Dashbord"
+                                st.rerun()
         else:
             st.warning("Brak zdefiniowanych instrumentów w tabeli [Instrument].")
 

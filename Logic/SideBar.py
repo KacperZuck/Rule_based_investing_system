@@ -14,20 +14,32 @@ def render_sidebar():
     selected = st.sidebar.selectbox("Wybierz dostepne strategie", available_strats)
     st.sidebar.divider()
 
-    #TODO __ DOCELOWO ZAPISUJE W INDYWIDUALNEJ STRATEGII
-    # selected.invest_money()
-    investing_money = st.sidebar.number_input("Zadeklaruj inwestowaną kwotę",
-        value=1000)
+    #TODO __ POPRAWA ABY SPRAWDZAŁO MAX Z WARTOŚCIĄ KASY W PORTFELU
+    investing_money = st.sidebar.number_input("Zadeklaruj inwestowaną kwotę", value=100, min_value=100)
     st.sidebar.divider()
 
     st.sidebar.subheader("Symulacja")
     speed = st.sidebar.slider("Prędkość [s]", 0.0, 4.0, 1.0)
     st.sidebar.divider()
 
-    if st.sidebar.button("Zapisz stan sesji"):
-        save_file = f"Configs/config_{u_manager.user_id}.yaml"
-        u_manager.save_user_data(save_file)
-        st.sidebar.success(f"Sesja zapisana: {save_file}")
+    st.sidebar.subheader("Symulacja")
+    speed = st.sidebar.slider("Prędkość [s]", 0.0, 4.0, 1.0)
+    st.sidebar.divider()
+
+    if st.sidebar.button("Zapisz strategie w portfelu", use_container_width=True):
+        # Pobieramy konfigurację aktualnych strategii
+        config_to_save = u_manager.get_strategies_config()
+
+        # TODO: Wysłanie do bazy danych
+        # st.session_state.asset_repo.save_user_asset(
+        #     user_id=st.session_state.logged_user_id,
+        #     ticker=u_manager.ticker,
+        #     invested=investing_money,
+        #     config=config_to_save,
+        #     signals=u_manager.df_signals # Przekazanie df do zapisu historycznego w bazie
+        # )
+
+        st.sidebar.success(f"Strategia {selected} zapisana w Twoim Portfelu")
     st.sidebar.divider()
 
     return selected, speed
@@ -83,7 +95,7 @@ def render_creator_sidebar():
 
     if st.sidebar.button("Dodaj Strategie"):
         if not new_strat_name:
-            st.sidebar.error("Wymagane jest podanie nazwy strategii")
+            st.sidebar.error("Wymagane jest podanie nazwy")
         else:
             t_params_raw = logic_params.get("target_params", "[]")
             try:
@@ -114,7 +126,7 @@ def render_creator_sidebar():
 
 def main_sidebar():
     mode = st.sidebar.segmented_control(
-        "RSIInGPW",
+        "RBIS",
         options=["Symulacja", "Tworzenie"],
         default="Symulacja"
     )

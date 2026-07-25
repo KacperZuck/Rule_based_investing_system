@@ -4,9 +4,9 @@ Theise for engineering degree, working application for multiple users with perso
 For running the application u need to do it by terminal using command:
 * > streamlit run App.py
   > 
-  To open application whitout poping new window add flag: 
+  To open application without poping new window add flag: 
   * --server.headless true 
 
-For checking connection and all of querries it is possible by running integration tests statting "test_db.py" :
+For checking connection and all of queries it is possible by running integration tests statting "test_db.py" :
 * > py test_db.py
   >
