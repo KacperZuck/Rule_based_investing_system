@@ -15,10 +15,8 @@ class Manager():
         self.df_strategy_results = pd.DataFrame()
 
     def get_or_create_indicator(self, type, params, columns="CLOSE"):
-        """sprawdza czy wskaznik o tych parametrach juz istnieje."""
         if not isinstance(params, list):
             params = [params]
-
         unique_name = f"{type}{params}"
 
         if unique_name not in self.indicators:
@@ -52,23 +50,22 @@ class Manager():
 
         return indicator
 
-    def add_custom_strategy(self, name, signal_configs):
+    def add_custom_strategy(self, name, signal_configs, th_buy, th_sell):
         """
-        Tworzy strategię na podstawie listy konfiguracji sygnałów z GUI.
+        Tworzy strategię na podstawie listy konfiguracji sygnałów.
         signal_configs to lista słowników: {"type", "params", "logic", "logic_params"}
         """
-
         for cfg in signal_configs:
             self.get_or_create_indicator(cfg['type'], cfg['params'])
 
             if cfg['logic'] == "CROSSOVER":
                 target = cfg['logic_params'].get('target')
-                # Sprawdzamy czy target to wskaźnik (np. "SMA"), a nie "CLOSE"
                 if target in INDICATOR_MAP:
                     t_params = cfg['logic_params'].get('target_params', [])
                     self.get_or_create_indicator(target, t_params)
 
-        new_strategy = Strategy(name, signal_configs)
+        # Przekazujemy progi do konstruktora Strategy
+        new_strategy = Strategy(name, signal_configs, th_buy, th_sell)
         self.strategies[name] = new_strategy
 
         self.df_strategy_results[name] = 0
@@ -77,58 +74,52 @@ class Manager():
     def calculate(self, df):
         self.df_data = df.copy()
 
-    def calculate_signals(self, price_df):
+    def calculate_strategy(self, df):
+        """Aktualizuje wskaźniki w czasie symulacji, ale tylko te zainicjowane."""
+        active_indicator_names = set()
+        for strategy in self.strategies.values():
+            for config in strategy.signal_configs:
+                active_indicator_names.add(f"{config['type']}{config['params']}")
 
-        signals_data = pd.DataFrame(index=price_df.index)
+        new_values = []
+        for name in active_indicator_names:
+            if name in self.indicators:
+                ind = self.indicators[name]
+                # Zabezpieczenie: Aktualizujemy tylko te wskaźniki, które zostały wcześniej załadowane
+                if ind.results is not None and not ind.results.empty:
+                    new_values.append(ind.update(df))
 
-        for name, strategy in self.strategies.items():
+        new_candle = pd.concat([df] + new_values, axis=1)
+        self.df_data = pd.concat([self.df_data, new_candle], axis=0).sort_index()
+
+        new_signals = pd.DataFrame(index=df.index)
+
+        for strat_name, strategy in self.strategies.items():
+            # Pomijamy przeliczanie sygnałów dla strategii, które nie zostały wywołane
+            if strat_name not in self.df_strategy_results.columns:
+                continue
 
             for config in strategy.signal_configs:
-
                 i_name = f"{config['type']}{config['params']}"
+                i = self.indicators.get(i_name)
 
-                i = self.indicators[i_name]
+                if i and i.results is not None and not i.results.empty:
+                    signal_update = i.update_signal(config['logic'], config['logic_params'], self.df_data)
+                    new_signals.at[df.index[0], f"{i_name}_signal"] = signal_update.iat[0, 0]
 
-                i.add_signal(
-                    config['logic'],
-                    config['logic_params'],
-                    self.df_data
-                )
+        if not new_signals.empty:
+            self.df_signals = pd.concat([self.df_signals, new_signals], axis=0)
 
-                sig_col_name = f"{i_name}_signal"
+        new_vote = pd.DataFrame(index=df.index)
+        for strat_name, strategy in self.strategies.items():
+            if strat_name in self.df_strategy_results.columns:
+                vote_result = strategy.run_voting(self.df_signals)
+                new_vote[strategy.name] = vote_result.iloc[-1]
 
-                if (
-                        isinstance(i.results, pd.DataFrame)
-                        and sig_col_name in i.results.columns
-                ):
+        if not new_vote.empty:
+            self.df_strategy_results = pd.concat([self.df_strategy_results, new_vote], axis=0)
 
-                    signals_data[sig_col_name] = i.results[sig_col_name]
-
-                elif (
-                        isinstance(i.results, pd.Series)
-                        and i.results.name == sig_col_name
-                ):
-
-                    signals_data[sig_col_name] = i.results
-
-                else:
-
-                    print(
-                        f"Ostrzeżenie: "
-                        f"Format wyników dla {i_name} jest nietypowy."
-                    )
-
-                    signals_data[sig_col_name] = 0
-
-        final_signals = pd.DataFrame(index=price_df.index)
-
-        for name, strategy in self.strategies.items():
-            final_signals[strategy.name] = (
-                strategy.run_voting(signals_data)
-            )
-
-        self.df_signals = signals_data
-        self.df_strategy_results = final_signals
+        return new_vote
 
     def calculate_new_candle(self, df):
         active_indicator_names = set()
@@ -189,61 +180,3 @@ class Manager():
         print(f"        {self.df_signals}")
         print(f"        {self.df_strategy_results}")
         return new_vote
-
-    # def simulate_live(self, Simulation):
-    #     for new_tick in range(len(Simulation)):
-    #         print(f"Testing {new_tick} new candle__:")
-    #         new_indicators_row = self.calculate_new_candle(Simulation.iloc[[new_tick]])
-    #         # print(f"    {current_state.tail()}")
-    #         time.sleep(0.5)
-
-
-    def add_strategy(self, name, signals_config, th_buy, th_sell):
-        """Dodaje strategię i rejestruje jej wymagane wskazniki."""
-
-        new_strategy = Strategy(name, signals_config, th_buy, th_sell)
-        self.strategies[name] = new_strategy
-
-        for config in signals_config:
-            self.get_or_create_indicator(
-                config['type'],
-                config['params'],
-                config.get('source', "CLOSE")
-            )
-
-    def load_config(self, path):
-        with open(path, "r") as f:
-            data = yaml.safe_load(f)
-
-        for indicator_config in data.get('types_of_indicators', []):
-            raw_params = indicator_config.get('params', [])
-            params = raw_params if isinstance(raw_params, list) else [raw_params]
-
-            self.get_or_create_indicator(
-                indicator_config['type'],
-                params,
-                indicator_config.get('source', "CLOSE")
-            )
-        for strategy in data.get('basic_trading_strategies', []):
-            self.add_strategy(
-                strategy['name'],
-                strategy['signals'],
-                strategy['threshold_buy'],
-                strategy['threshold_sell']
-            )
-
-    def save_config(self, path):
-        config = {"strategies": self.get_strategies_config()}
-        with open(path, "w") as f:
-            yaml.dump(config, f, default_flow_style=False)
-
-    def get_strategies_config(self):
-        """Generuje słownik parametrów wszystkich strategii bez zapisywania do pliku."""
-        return [
-            {
-                "name": strategy.name,
-                "signals": strategy.signal_configs,  # Zawiera parametry wskaźników
-                "threshold_buy": strategy.threshold_buy,
-                "threshold_sell": strategy.threshold_sell
-            } for strategy in self.strategies.values()
-        ]

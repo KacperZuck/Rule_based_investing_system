@@ -138,6 +138,7 @@ class AssetsRepository():
                    """, (0.0, total_value, 1, id_assets))
 
             # Rejestracja wpisu w historii transakcji
+            #TODO __ POPRAWIC ABY TOTALVAL BYŁO LICZONE W RAZIE POTRZEBY z pol quant i price
             new_transaction = """
                         INSERT INTO [Transaction] (id_assets, transactionType, quantity, price, totalValue, PNL, [timestamp])
                         VALUES (?, ?, ?, ?, ?, ?, ?) \

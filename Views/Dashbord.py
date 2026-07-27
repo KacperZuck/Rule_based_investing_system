@@ -100,6 +100,7 @@ def render_dashbord():
             st.rerun()
 
     if selected_strat:
+        st.session_state.user_manager.calculate_strategy(selected_strat)
         plotter = StrategyPlot(selected_strat, st.session_state.user_manager)
 
         if st.session_state.simulation_running:

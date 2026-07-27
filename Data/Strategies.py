@@ -221,3 +221,32 @@ class StrategiesRepository():
         except Exception as e:
             print(f"{RED}[ERROR]{RESET} pobierania szczegółów sygnałów: {e}")
             return pd.DataFrame()
+
+    def get_config_tables(self) -> dict:
+        """
+        Pobiera niezbędne tabele konfiguracyjne z bazy danych do pamięci podręcznej.
+        Zwraca słownik ramek danych (DataFrames).
+        """
+        cont = self.db.connect()
+        tables = {}
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                # Pobieramy czyste tabele
+                tables['Strategy'] = pd.read_sql("SELECT * FROM Strategy", cont)
+                tables['SignalConfig'] = pd.read_sql("SELECT * FROM SignalConfig", cont)
+                tables['Logic'] = pd.read_sql("SELECT * FROM Logic", cont)
+                tables['IndicatorParameter'] = pd.read_sql("SELECT * FROM IndicatorParameter", cont)
+
+                # Indicator od razu łączymy z Code i Source dla wygody Pythona
+                tables['Indicator'] = pd.read_sql("""
+                                                  SELECT i.id_indicator, c.code, s.[type] AS source_type
+                                                  FROM Indicator i
+                                                           JOIN Code c ON i.id_code = c.id_code
+                                                           JOIN Source s ON i.id_source = s.id_source
+                                                  """, cont)
+
+            return tables
+        except Exception as e:
+            print(f"{RED}[ERROR]{RESET}  Błąd podczas pobierania tabel konfiguracyjnych: {e}")
+            return {}

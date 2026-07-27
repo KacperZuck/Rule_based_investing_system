@@ -85,7 +85,7 @@ INDICATOR_MAP = {
     },
     "William_pR": {
         "class": William_pR,
-        "display_name": "ATR",
+        "display_name": "William_pR",
         "params": {
             "N": {"type": "int", "min": 2, "max": 100, "default": 14},
         }
