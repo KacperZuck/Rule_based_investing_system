@@ -1,9 +1,8 @@
 import streamlit as st
-import pandas as pd
 import time
 from Logic.Managers.UserManager import UserManager
-from Logic.Plots import StrategyPlot
-from Logic.SideBar import render_sidebar
+from Views.Dashboard.Plots import StrategyPlot
+from Views.Dashboard.SideBar import dashboard_sidebar
 
 
 def render_dashbord():
@@ -21,8 +20,8 @@ def render_dashbord():
     st.sidebar.subheader("Ustawienia Danych")
 
     user_data_range = st.sidebar.number_input(
-        "Całkowita ilość pobranych świec",
-        min_value=50, max_value=2000, value=200, step=50
+        "Ilość pobranych świec",
+        min_value=50, max_value=2000, value=100, step=50
     )
     user_sim_range = st.sidebar.number_input(
         "Ilość świec do symulacji",
@@ -88,7 +87,7 @@ def render_dashbord():
     if 'simulation_running' not in st.session_state:
         st.session_state.simulation_running = False
 
-    selected_strat, time_speed = render_sidebar()
+    selected_strat, time_speed = dashboard_sidebar()
 
     if not st.session_state.simulation_running:
         if st.sidebar.button("Uruchom symulacje", key="btn_start"):
@@ -100,7 +99,7 @@ def render_dashbord():
             st.rerun()
 
     if selected_strat:
-        st.session_state.user_manager.calculate_strategy(selected_strat)
+        st.session_state.user_manager.load_strategy(selected_strat)
         plotter = StrategyPlot(selected_strat, st.session_state.user_manager)
 
         if st.session_state.simulation_running:

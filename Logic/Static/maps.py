@@ -10,9 +10,12 @@ SIGNALS_MAP = {
 }
 
 CANDLESTICK ={
-    "OPEN": "Otwarcie", "HIGH": "Najwyzszy",
-    "LOW": "Najnizszy", "CLOSE": "Zamkniecie",
-    "Volume": "Wolumen", "TIME": "Data"
+    "OPEN": "open",
+    "HIGH": "high",
+    "LOW": "low",
+    "CLOSE": "close",
+    "Volume": "volume",
+    "TIME": "time_stamp"
 }
 def get_source_cols(source_type):
     mapping = {

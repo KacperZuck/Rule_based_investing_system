@@ -2,7 +2,8 @@ import os
 
 import pandas as pd
 import yaml
-
+import logging
+import streamlit as st
 from Logic.Managers.Manager import Manager
 
 
@@ -18,8 +19,6 @@ class UserManager(Manager):
         self.load_config()
 
     def load_config(self):
-        """Ładuje kopie tabel do RAM i buduje strategie w pamięci."""
-        print("Pobieranie bazy konfiguracyjnej do pamięci (RAM)...")
         self.config_db = self.strategy_repo.get_config_tables()
 
         if not self.config_db:
@@ -32,7 +31,6 @@ class UserManager(Manager):
         df_param = self.config_db['IndicatorParameter']
         df_logic = self.config_db['Logic']
 
-        # Iterujemy przez każdą strategię z tabeli Strategy
         for _, strat_row in df_strat.iterrows():
             strat_id = strat_row['id_strategy']
             strat_name = strat_row['name']
@@ -54,8 +52,10 @@ class UserManager(Manager):
 
                 # 3. Odzyskiwanie Parametrów Wskaźnika Głównego
                 params_df = df_param[df_param['id_indicator'] == sig_row['id_indicator']]
-                # Zakładamy kolejność rosnącą po id_parameter
                 params_list = params_df.sort_values('id_parameter')['value'].tolist()
+
+                logging.info(f"params_df{params_df}")
+                logging.info(f"params{params_list}")
 
                 # 4. Parametry Logiki (thresholds)
                 logic_params = {}
@@ -84,7 +84,6 @@ class UserManager(Manager):
                 }
                 signal_configs_list.append(signal_cfg)
 
-            # Rejestracja odbudowanej strategii w dziedziczonym Managerze
             self.add_custom_strategy(
                 name=strat_name,
                 signal_configs=signal_configs_list,

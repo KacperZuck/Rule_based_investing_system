@@ -1,7 +1,5 @@
 
 import streamlit as st
-import pandas as pd
-import time
 
 from Data.Database import Database
 from Data.Market import MarketRepository
@@ -10,13 +8,7 @@ from Data.Assets import AssetsRepository
 from Data.Strategies import StrategiesRepository
 
 from Views.MainPage import render_dashboard
-from Views.Register import render_register
-from Views.Login import render_login
-from Views.Dashbord import render_dashbord
-
-from Logic.Managers.UserManager import UserManager
-from Logic.SideBar import main_sidebar
-from Logic.Plots import StrategyPlot
+from Views.Dashboard.Dashbord import render_dashbord
 
 st.set_page_config(page_title="RBIS", layout="wide")
 

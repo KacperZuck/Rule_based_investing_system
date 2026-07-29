@@ -74,52 +74,44 @@ class Manager():
     def calculate(self, df):
         self.df_data = df.copy()
 
-    def calculate_strategy(self, df):
-        """Aktualizuje wskaźniki w czasie symulacji, ale tylko te zainicjowane."""
-        active_indicator_names = set()
-        for strategy in self.strategies.values():
-            for config in strategy.signal_configs:
-                active_indicator_names.add(f"{config['type']}{config['params']}")
+    def load_strategy(self, strategy_name):
 
-        new_values = []
-        for name in active_indicator_names:
-            if name in self.indicators:
-                ind = self.indicators[name]
-                # Zabezpieczenie: Aktualizujemy tylko te wskaźniki, które zostały wcześniej załadowane
-                if ind.results is not None and not ind.results.empty:
-                    new_values.append(ind.update(df))
+        strategy = self.strategies.get(strategy_name)
+        if not strategy:
+            return
 
-        new_candle = pd.concat([df] + new_values, axis=1)
-        self.df_data = pd.concat([self.df_data, new_candle], axis=0).sort_index()
+        # Sprawdzamy, czy strategia ma już wyliczone wyniki (żeby nie liczyć dwa razy)
+        if strategy.name in self.df_strategy_results.columns and not (
+                self.df_strategy_results[strategy.name] == 0).all():
+            return
 
-        new_signals = pd.DataFrame(index=df.index)
+        print(f"Leniwe wyliczanie sygnałów dla strategii: {strategy.name}")
 
-        for strat_name, strategy in self.strategies.items():
-            # Pomijamy przeliczanie sygnałów dla strategii, które nie zostały wywołane
-            if strat_name not in self.df_strategy_results.columns:
-                continue
+        # Inicjujemy brakujące ramki, jeśli są puste
+        if self.df_signals.empty:
+            self.df_signals = pd.DataFrame(index=self.df_data.index)
+        if self.df_strategy_results.empty:
+            self.df_strategy_results = pd.DataFrame(index=self.df_data.index)
 
-            for config in strategy.signal_configs:
-                i_name = f"{config['type']}{config['params']}"
-                i = self.indicators.get(i_name)
+        # 1. Przeliczanie wskaźników i sygnałów dla tej strategii
+        for config in strategy.signal_configs:
+            i_name = f"{config['type']}{config['params']}"
 
-                if i and i.results is not None and not i.results.empty:
-                    signal_update = i.update_signal(config['logic'], config['logic_params'], self.df_data)
-                    new_signals.at[df.index[0], f"{i_name}_signal"] = signal_update.iat[0, 0]
+            i = self.get_calculated_indicator(i_name)
 
-        if not new_signals.empty:
-            self.df_signals = pd.concat([self.df_signals, new_signals], axis=0)
+            if i is not None:
+                i.add_signal(config['logic'], config['logic_params'], self.df_data)
+                sig_col_name = f"{i_name}_signal"
 
-        new_vote = pd.DataFrame(index=df.index)
-        for strat_name, strategy in self.strategies.items():
-            if strat_name in self.df_strategy_results.columns:
-                vote_result = strategy.run_voting(self.df_signals)
-                new_vote[strategy.name] = vote_result.iloc[-1]
+                if isinstance(i.results, pd.DataFrame) and sig_col_name in i.results.columns:
+                    self.df_signals[sig_col_name] = i.results[sig_col_name]
+                elif isinstance(i.results, pd.Series) and i.results.name == sig_col_name:
+                    self.df_signals[sig_col_name] = i.results
+                else:
+                    self.df_signals[sig_col_name] = 0
 
-        if not new_vote.empty:
-            self.df_strategy_results = pd.concat([self.df_strategy_results, new_vote], axis=0)
-
-        return new_vote
+        # 2. Głosowanie na końcowy wynik
+        self.df_strategy_results[strategy.name] = strategy.run_voting(self.df_signals)
 
     def calculate_new_candle(self, df):
         active_indicator_names = set()

@@ -4,7 +4,7 @@ import streamlit as st
 from Logic.Static.indicator_map import INDICATOR_MAP
 
 def render_sidebar():
-    st.sidebar.header("Zarządzanie sesją")
+    st.sidebar.header("Zarządzanie strategią")
     u_manager = st.session_state.user_manager
 
     available_strats = list(u_manager.strategies.keys())
@@ -12,21 +12,11 @@ def render_sidebar():
         st.sidebar.warning("Brak strategii")
         st.stop()
     selected = st.sidebar.selectbox("Wybierz dostepne strategie", available_strats)
-    st.sidebar.divider()
 
-    #TODO __ POPRAWA ABY SPRAWDZAŁO MAX Z WARTOŚCIĄ KASY W PORTFELU
+    #TODO __ POPRAWA ABY SPRAWDZAŁO MAX Z WARTOŚCIĄ KASY W PORTFELU oraz zabierało z portfela
     investing_money = st.sidebar.number_input("Zadeklaruj inwestowaną kwotę", value=100, min_value=100)
-    st.sidebar.divider()
 
-    st.sidebar.subheader("Symulacja")
-    speed = st.sidebar.slider("Prędkość [s]", 0.0, 4.0, 1.0)
-    st.sidebar.divider()
-
-    st.sidebar.subheader("Symulacja")
-    speed = st.sidebar.slider("Prędkość [s]", 0.0, 4.0, 1.0)
-    st.sidebar.divider()
-
-    if st.sidebar.button("Zapisz strategie w portfelu", use_container_width=True):
+    if st.sidebar.button("Dodaj strategie do portfela", use_container_width=True):
         # Pobieramy konfigurację aktualnych strategii
         config_to_save = u_manager.get_strategies_config()
 
@@ -42,6 +32,9 @@ def render_sidebar():
         st.sidebar.success(f"Strategia {selected} zapisana w Twoim Portfelu")
     st.sidebar.divider()
 
+    st.sidebar.subheader("Symulacja")
+    speed = st.sidebar.slider("Prędkość [data/s]", 0.5, 5.0, 1.0, 0.5)
+    st.sidebar.subheader("")
     return selected, speed
 
 
@@ -124,13 +117,11 @@ def render_creator_sidebar():
 
     return None, 0
 
-def main_sidebar():
-    mode = st.sidebar.segmented_control(
-        "RBIS",
+def dashboard_sidebar():
+    mode = st.sidebar.segmented_control("",
         options=["Symulacja", "Tworzenie"],
         default="Symulacja"
     )
-    st.sidebar.divider()
     if mode == "Symulacja":
         return render_sidebar()
     else:

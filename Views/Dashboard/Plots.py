@@ -1,7 +1,7 @@
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from Logic.Static.maps import CANDLESTICK
-from Logic.SideBar import *
+from Views.Dashboard.SideBar import *
 
 
 
