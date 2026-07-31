@@ -1,9 +1,11 @@
+import os
 from idlelib import query
-
+import re
 import pyodbc
 import pandas as pd
 from datetime import datetime
 
+from numpy.f2py.auxfuncs import throw_error
 
 # KOLORY dla info
 GREEN = '\033[92m'
@@ -28,7 +30,6 @@ class Database:
         self.conection = None
 
     def connect(self):
-        """Nawiązuje połączenie z bazą danych."""
         if not self.conection or self.conection.closed:
             try:
                 self.conection = pyodbc.connect(self.conection_str)
@@ -41,3 +42,58 @@ class Database:
         """Zamyka bezpiecznie połączenie."""
         if self.conection and not self.conection.closed:
             self.conection.close()
+
+    def init_data(self):
+
+        files = [
+            r"C:\Users\zucek\Documents\SQL Server Management Studio 22\Regułowy_System_Inwestycyjny\DropAllTables.sql",
+            r"C:\Users\zucek\Documents\SQL Server Management Studio 22\Regułowy_System_Inwestycyjny\CreateTables.sql",
+            r"C:\Users\zucek\Documents\SQL Server Management Studio 22\Regułowy_System_Inwestycyjny\InsertStatic.sql",
+            r"C:\Users\zucek\Documents\SQL Server Management Studio 22\Regułowy_System_Inwestycyjny\User_Strategys.sql",
+            r"C:\Users\zucek\Documents\SQL Server Management Studio 22\Regułowy_System_Inwestycyjny\ImportNDAQ.sql"
+        ]
+
+        cont = self.connect()
+        cursor = cont.cursor()
+
+        try:
+
+            for file_path in files:
+                if not os.path.exists(file_path):
+                    print(f"{RED}[ERROR]{RESET} błąd przy ładowaniu pliku: {file_path}")
+                    continue
+
+                try:
+                    for enc in ['cp1250']:
+                        try:
+                            with open(file_path, 'r', encoding=enc) as file:
+                                sql = file.read()
+                                print(enc)
+                            break  # Jeśli się udało, przerywamy pętlę!
+                        except UnicodeDecodeError:
+                            continue
+
+                    if sql is None:
+                        print(f"{RED}[ERROR]{RESET} Nie udało się odkodować pliku: {file_path}")
+                        continue
+                    batches = [b.strip() for b in re.split(r'(?i)^\s*GO\s*$', sql, flags=re.MULTILINE) if b.strip()]
+
+                    # Wykonanie każdego wsadu (batch)
+                    for batch in batches:
+                        try:
+                            cursor.execute(batch)
+                        except Exception as batch_err:
+                            print(f"{RED}[ERROR]{RESET} błąd w pliku {file_path}:\n{batch[:100]}...\nTreść błędu: {batch_err}")
+
+                    print(f"{GREEN}[SUCCES]{RESET} Zakończono wstrzykiwanie: {file_path}")
+
+                except Exception as file_err:
+                    print(f"{RED}[ERROR]{RESET} błąd odczytu pliku {file_path}: {file_err}")
+
+            cursor.close()
+            cont.close()
+            print(f"{GREEN}[SUCCES]{RESET} pomyślnie zainicjowano wszystkie dane")
+
+        except Exception as e:
+            print(f"{RED}[ERROR]{RESET} błąd ładowania danych {e}")
+

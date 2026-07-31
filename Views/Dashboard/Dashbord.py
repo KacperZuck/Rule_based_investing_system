@@ -2,8 +2,10 @@ import streamlit as st
 import time
 from Logic.Managers.UserManager import UserManager
 from Views.Dashboard.Plots import StrategyPlot
-from Views.Dashboard.SideBar import dashboard_sidebar
-
+from Views.Dashboard.SideBar import dashboard_sidebar, render_sidebar_controls, render_simulation_controls
+from Views.Dashboard.PortfolioView import render_portfolio_components
+from Logic.Managers.PortfolioManager import PortfolioManager
+from Logic.Static.maps import CANDLESTICK
 
 def render_dashbord():
     ticker = st.session_state.selected_ticker
@@ -16,22 +18,8 @@ def render_dashbord():
     st.title(f"Analiza {ticker}")
     st.divider()
 
-    # --- USTAWIENIA W PASKU BOCZNYM ---
-    st.sidebar.subheader("Ustawienia Danych")
-
-    user_data_range = st.sidebar.number_input(
-        "Ilość pobranych świec",
-        min_value=50, max_value=2000, value=100, step=50
-    )
-    user_sim_range = st.sidebar.number_input(
-        "Ilość świec do symulacji",
-        min_value=10, max_value=1000, value=50, step=10
-    )
-
-    if user_sim_range >= user_data_range:
-        st.sidebar.error("Błąd: Ilość świec symulacji musi być mniejsza od całkowitej!")
-        st.stop()
-
+    # --- 1. USTAWIENIA W PASKU BOCZNYM ---
+    user_data_range, user_sim_range = render_sidebar_controls(ticker)
     st.sidebar.divider()
 
     if 'df_ticker' not in st.session_state or st.session_state.get('last_ticker') != ticker:
@@ -50,7 +38,7 @@ def render_dashbord():
             st.error(f"Błąd ładowania danych z bazy: {e}")
             st.stop()
 
-    # --- 2. DOCINANIE WIDOKU (Wykonuje się przy zmianie suwaków) ---
+    # --- 2. DOCINANIE WIDOKU ---
     reload_needed = st.session_state.get('force_reload', False)
     if ('data_range' not in st.session_state or
             st.session_state.data_range != user_data_range or
@@ -63,12 +51,10 @@ def render_dashbord():
         master_df = st.session_state.df_ticker
         plot_range = min(user_data_range, len(master_df))
 
-        # Docinanie odpowiednich ramek na podstawie suwaków
         working_df = master_df.tail(plot_range)
         st.session_state.full_df = working_df
-        st.session_state.asset_data = working_df.head(plot_range - user_sim_range)
+        st.session_state.asset_data = working_df.copy()
 
-        # Inicjalizacja instancji na obciętej ramce
         _user = UserManager(
             strategy_repo=st.session_state.strategy_repo,
             asset_data=st.session_state.asset_data,
@@ -83,26 +69,74 @@ def render_dashbord():
         st.session_state.simulation_running = False
         st.session_state.force_reload = False
 
-    # --- 3. PĘTLA SYMULACJI I WYKRES ---
+    # --- 3. INICJALIZACJA PORTFELA ---
+    invested_money = st.session_state.get('investing_money', 100.0)
+    if 'portfolio' not in st.session_state:
+        st.session_state.portfolio = PortfolioManager(invested_money)
+
+    if st.session_state.get('force_reload', False):
+        st.session_state.portfolio.initial_cash = invested_money
+        st.session_state.portfolio.reset()
+
+    if 'in_simulation_mode' not in st.session_state:
+        st.session_state.in_simulation_mode = False
     if 'simulation_running' not in st.session_state:
         st.session_state.simulation_running = False
 
     selected_strat, time_speed = dashboard_sidebar()
 
-    if not st.session_state.simulation_running:
-        if st.sidebar.button("Uruchom symulacje", key="btn_start"):
-            st.session_state.simulation_running = True
-            st.rerun()
-    else:
-        if st.sidebar.button("Zatrzymaj symulacje", key="btn_stop"):
-            st.session_state.simulation_running = False
-            st.rerun()
+    def init_simulation_mode(skip=False):
+        st.session_state.in_simulation_mode = True
+        st.session_state.simulation_running = not skip
+        st.session_state.simulation_step = 0
+        if skip:
+            st.session_state.skip_simulation = True
 
+        df = st.session_state.full_df
+        sim_cutoff = max(1, len(df) - st.session_state.sim_range)
+        st.session_state.asset_data = df.head(sim_cutoff).copy()
+
+        _user = UserManager(
+            strategy_repo=st.session_state.strategy_repo,
+            asset_data=st.session_state.asset_data,
+            ticker=ticker
+        )
+        _user.calculate_init()
+        st.session_state.user_manager = _user
+        st.session_state.portfolio.initial_cash = st.session_state.get('investing_money', 100.0)
+        st.session_state.portfolio.reset()
+
+    # Wywołanie kontrolek symulacji w sidebarze
+    if not selected_strat:
+        if st.sidebar.button("▶ Uruchom symulację", key="btn_start_err", use_container_width=True):
+            st.sidebar.error("Zanim uruchomisz, wybierz strategię!")
+    else:
+        render_simulation_controls(init_simulation_mode)
+
+    # --- 4. GŁÓWNA SEKCJA WYKRESÓW I TABEL ---
     if selected_strat:
         st.session_state.user_manager.load_strategy(selected_strat)
-        plotter = StrategyPlot(selected_strat, st.session_state.user_manager)
 
-        if st.session_state.simulation_running:
+        st.subheader("📈 Wykres Strategii i Sygnały")
+        plotter = StrategyPlot(selected_strat, st.session_state.user_manager, show_signals=st.session_state.in_simulation_mode)
+
+        comp_header = st.empty()
+        comp_table_placeholder = st.empty()
+        comp_chart_placeholder = st.empty()
+
+        table_header = st.empty()
+        table_placeholder = st.empty()
+        wallet_header = st.empty()
+        wallet_chart = st.empty()
+
+        def refresh_ui_components():
+            render_portfolio_components(
+                table_header, table_placeholder, wallet_header, wallet_chart,
+                comp_header, comp_table_placeholder, comp_chart_placeholder
+            )
+
+        # Obsługa pętli symulacji
+        if st.session_state.simulation_running or st.session_state.get('skip_simulation', False):
             u_manager = st.session_state.user_manager
             df = st.session_state.full_df
 
@@ -110,23 +144,57 @@ def render_dashbord():
             new_tick = start_sim_idx + st.session_state.simulation_step
 
             if new_tick < len(df):
-                for i in range(new_tick, len(df)):
-                    if not st.session_state.simulation_running:
-                        break
+                if st.session_state.get('skip_simulation', False):
+                    for i in range(new_tick, len(df)):
+                        new_candle = df.iloc[[i]]
+                        u_manager.calculate_new_candle(new_candle)
 
-                    new_candle = df.iloc[[i]]
-                    u_manager.calculate_new_candle(new_candle)
-                    st.session_state.simulation_step += 1
+                        latest_signal = u_manager.df_strategy_results[selected_strat].iloc[-1]
+                        current_price = new_candle[CANDLESTICK["CLOSE"]].iloc[0]
+                        current_date = new_candle.index[0].strftime('%Y-%m-%d')
+                        st.session_state.portfolio.process_signal(latest_signal, current_price, current_date)
+                        st.session_state.portfolio.update_current_value(current_date, current_price)
+                        st.session_state.simulation_step += 1
 
-                    plotter.create()
-                    if time_speed > 0:
-                        time.sleep(time_speed)
+                    st.session_state.skip_simulation = False
+                    st.session_state.simulation_running = False
+                    st.rerun()
+                else:
+                    for i in range(new_tick, len(df)):
+                        if not st.session_state.simulation_running:
+                            break
+
+                        new_candle = df.iloc[[i]]
+                        u_manager.calculate_new_candle(new_candle)
+
+                        latest_signal = u_manager.df_strategy_results[selected_strat].iloc[-1]
+                        current_price = new_candle[CANDLESTICK["CLOSE"]].iloc[0]
+                        current_date = new_candle.index[0].strftime('%Y-%m-%d')
+                        st.session_state.portfolio.process_signal(latest_signal, current_price, current_date)
+                        st.session_state.portfolio.update_current_value(current_date, current_price)
+                        st.session_state.simulation_step += 1
+
+                        plotter.create()
+                        refresh_ui_components()
+
+                        if time_speed > 0:
+                            time.sleep(1/time_speed)
         else:
             plotter.create()
+            refresh_ui_components()
     else:
         st.warning("Wybierz strategię do analizy w panelu bocznym.")
 
-    # --- DEBUG INFO ---
-    st.write("### Debug Info")
-    st.write(f"Liczba wskaźników: {len(st.session_state.user_manager.indicators)}")
-    st.write(f"Dostępne strategie: {list(st.session_state.user_manager.strategies.keys())}")
+    st.divider()
+    st.subheader("Panel Debugowania (Laboratorium)")
+    u_manager = st.session_state.user_manager
+    col_d1, col_d2, col_d3 = st.columns(3)
+    with col_d1:
+        with st.expander("1. Surowe Dane + Wskaźniki"):
+            st.dataframe(u_manager.df_data)
+    with col_d2:
+        with st.expander("2. Sygnały Cząstkowe"):
+            st.dataframe(u_manager.df_signals)
+    with col_d3:
+        with st.expander("3. Wynik Głosowania"):
+            st.dataframe(u_manager.df_strategy_results)

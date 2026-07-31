@@ -2,12 +2,13 @@ import numpy as np
 import pandas as pd
 from Logic.Static.maps import SIGNALS_MAP, BUY, SELL, NEUTRAL
 
+
 class Indicator:
-    def __init__(self,name,params,columns):
+    def __init__(self, name, params, columns):
         self.name = name
         self.params = params
         self.columns = columns
-        self.results = pd.DataFrame() # do przechowywania dancyh
+        self.results = pd.DataFrame()  # do przechowywania dancyh
         self.last_signal = NEUTRAL
 
     def count(self, df):
@@ -27,9 +28,6 @@ class Indicator:
         final_signals = pd.Series(NEUTRAL, index=raw_state.index)
         current_state = NEUTRAL
 
-        # Iterujemy, aby wyłapać tylko faktyczne zmiany trendu (1 -> 0 -> 1 traktujemy jako powtórkę)
-        # Jeśli chcesz, aby powrót do 0 resetował możliwość wystawienia 1, użyj poprzedniej wersji.
-        # Ta wersja wymusza: 1 -> 0 -> 0 -> -1 (tylko zmiana kierunku generuje sygnał)
         for idx, val in raw_state.items():
             if val != NEUTRAL and val != current_state:
                 final_signals.loc[idx] = val
@@ -61,9 +59,6 @@ class Indicator:
         if raw_val != NEUTRAL and raw_val != self.last_signal:
             final_val = raw_val
             self.last_signal = raw_val
-        # Opcjonalnie: jeśli chcesz resetować last_signal po powrocie do strefy neutralnej,
-        # odkomentuj poniższą linię (wtedy 1 -> 0 -> 1 znowu da sygnał):
-        # elif raw_val == NEUTRAL: self.last_signal = NEUTRAL
 
         last_idx = all_results.index[-1]
         if self.results is None or self.results.empty:
@@ -82,13 +77,24 @@ class Indicator:
 
     def logic_crossover(self, p, all_results):
         a = all_results[self.name]
-        target = p.get('target')
-        b = all_results[target] if target in all_results.columns else p.get('value', 0)
 
-        if isinstance(b, pd.Series): b = b.reindex(a.index)
+        # Poprawka: Składamy pełną nazwę kolumny wskaźnika docelowego (np. "SMA[12]")
+        target_base = p.get('target')
+        target_params = p.get('target_params', [])
+        target_full_name = f"{target_base}{target_params}" if target_base else None
+
+        b = all_results[target_full_name] if target_full_name in all_results.columns else p.get('value', 0)
+
+        if isinstance(b, pd.Series):
+            b = b.reindex(a.index)
+            prev_b = b.shift(1)
+        else:
+            prev_b = b
+
+        prev_a = a.shift(1)
 
         # Crossover z definicji jest impulsem (opiera się na zmianie relacji a/b)
-        buy = (a > b) & (a.shift(1) <= b.shift(1) if isinstance(b, pd.Series) else b)
-        sell = (a < b) & (a.shift(1) >= b.shift(1) if isinstance(b, pd.Series) else b)
+        buy = (a > b) & (prev_a <= prev_b)
+        sell = (a < b) & (prev_a >= prev_b)
 
         return pd.Series(np.select([buy, sell], [BUY, SELL], default=NEUTRAL), index=all_results.index)

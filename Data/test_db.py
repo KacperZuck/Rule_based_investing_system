@@ -1,5 +1,6 @@
 import os
 import sys
+import subprocess
 current_dir = os.path.dirname(os.path.abspath(__file__))
 parent_dir = os.path.dirname(current_dir)
 sys.path.append(parent_dir)
@@ -17,7 +18,7 @@ RESET = '\033[0m'
 
 def cleanup_test_data(db: Database, email: str, strategy_name: str):
     """Usuwa wszystkie dane testowe wygenerowane podczas działania skryptu."""
-    print(f"\n{YELLOW}--- CZYSZCZENIE DANYCH TESTOWYCH ---{RESET}")
+    print(f"\n{YELLOW} CZYSZCZENIE DANYCH TESTOWYCH {RESET}")
     cont = db.connect()
     cursor = cont.cursor()
 
@@ -39,16 +40,8 @@ def cleanup_test_data(db: Database, email: str, strategy_name: str):
         print(f"{RED}[ERROR]{RESET} podczas czyszczenia bazy: {e}")
         cont.rollback()
 
-def run_integration_tests():
+def run_integration_tests(db):
     print(f"{YELLOW}TESTY INTEGRACYJNE Z BAZA DANYCH{RESET}")
-
-    db = Database()
-    try:
-        conn = db.connect()
-        print(f"{GREEN}[OK]{RESET} Połączenie z SQL Server nawiązane pomyślnie.")
-    except Exception as e:
-        print(f"{RED}[FAIL]{RESET} Nie udało się połączyć z bazą: {e}")
-        sys.exit(1)
 
     market_repo = MarketRepository(db)
     user_repo = UserRepository(db)
@@ -232,8 +225,27 @@ def run_integration_tests():
         print(f"{RED}[FAIL]{RESET} Brak danych dla get_instruments_main_page")
 
     cleanup_test_data(db, TEST_EMAIL, TEST_STRATEGY)
-    print("\n=== TESTY ZAKOŃCZONE ===")
+    print(f"{YELLOW}[INFO]{RESET}\n=== TESTY ZAKOŃCZONE ===\n")
 
+def init_app():
+
+    db = Database()
+    try:
+        cont = db.connect()
+        print(f"{GREEN}[OK]{RESET} Połączenie z SQL Server nawiązane pomyślnie.")
+    except Exception as e:
+        print(f"{RED}[FAIL]{RESET} Nie udało się połączyć z bazą: {e}")
+        sys.exit(1)
+
+    db.init_data()
+    return db
 
 if __name__ == "__main__":
-    run_integration_tests()
+
+    run_integration_tests(init_app())
+
+    print(f"{YELLOW}[INFO]{RESET} uruchamianie aplikacji, naciśnij dowoly przycisk do zakończenia")
+    try:
+        subprocess.run(["streamlit", "run", r"C:\Users\zucek\PycharmProjects\Inzynierka\App.py"])
+    except KeyboardInterrupt:
+        print(f"{RED}[FAIL]{RESET} zakonczono działanie aplikacji")

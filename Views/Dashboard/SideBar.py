@@ -3,6 +3,22 @@ import ast
 import streamlit as st
 from Logic.Static.indicator_map import INDICATOR_MAP
 
+def render_sidebar_controls(ticker):
+    st.sidebar.subheader("Ustawienia Danych")
+
+    user_data_range = st.sidebar.number_input(
+        "Ilość pobranych świec",
+        min_value=50, max_value=2000, value=100, step=50
+    )
+    user_sim_range = st.session_state.get('user_sim_range', 40)
+
+    if user_sim_range >= user_data_range:
+        st.sidebar.error("Błąd: Ilość świec symulacji musi być mniejsza od całkowitej!")
+        st.stop()
+
+    st.sidebar.divider()
+    return user_data_range, user_sim_range
+
 def render_sidebar():
     st.sidebar.header("Zarządzanie strategią")
     u_manager = st.session_state.user_manager
@@ -14,7 +30,13 @@ def render_sidebar():
     selected = st.sidebar.selectbox("Wybierz dostepne strategie", available_strats)
 
     #TODO __ POPRAWA ABY SPRAWDZAŁO MAX Z WARTOŚCIĄ KASY W PORTFELU oraz zabierało z portfela
-    investing_money = st.sidebar.number_input("Zadeklaruj inwestowaną kwotę", value=100, min_value=100)
+    st.session_state.investing_money = st.sidebar.number_input("Zadeklaruj inwestowaną kwotę", value=100, min_value=100)
+
+    user_sim_range = st.sidebar.number_input(
+        "Ilość świec do symulacji",
+        min_value=0, max_value=1000, value=40, step=5,
+        key="user_sim_range"  # Klucz pozwala na odczytanie wartości na górze Dashbord.py
+    )
 
     if st.sidebar.button("Dodaj strategie do portfela", use_container_width=True):
         # Pobieramy konfigurację aktualnych strategii
@@ -33,10 +55,61 @@ def render_sidebar():
     st.sidebar.divider()
 
     st.sidebar.subheader("Symulacja")
-    speed = st.sidebar.slider("Prędkość [data/s]", 0.5, 5.0, 1.0, 0.5)
+    speed = st.sidebar.slider("Prędkość [data/s]", 0.25, 5.0, 1.0, 0.25)
     st.sidebar.subheader("")
     return selected, speed
 
+
+def render_simulation_controls(init_sim_callback):
+    if not st.session_state.in_simulation_mode:
+        if st.sidebar.button("▶ Uruchom symulację", key="btn_start", use_container_width=True):
+            init_sim_callback(skip=False)
+            st.rerun()
+
+        if st.sidebar.button("⏩ Pomiń do końca", key="btn_skip_pre", use_container_width=True):
+            init_sim_callback(skip=True)
+            st.rerun()
+    else:
+        st.sidebar.markdown("### Sterowanie Symulacją")
+        col1, col2 = st.sidebar.columns(2)
+
+        if st.session_state.simulation_running:
+            if col1.button("Pauza ⏸ ", use_container_width=True):
+                st.session_state.simulation_running = False
+                st.rerun()
+        else:
+            if col1.button("Wznów ▶ ", use_container_width=True):
+                st.session_state.simulation_running = True
+                st.rerun()
+
+        if col2.button("Od nowa 🔄 ", use_container_width=True):
+            st.session_state.simulation_step = 0
+            df = st.session_state.full_df
+            sim_cutoff = max(1, len(df) - st.session_state.sim_range)
+            st.session_state.asset_data = df.head(sim_cutoff).copy()
+
+            _user = st.session_state.user_manager.__class__(
+                strategy_repo=st.session_state.strategy_repo,
+                asset_data=st.session_state.asset_data,
+                ticker=st.session_state.selected_ticker
+            )
+            _user.calculate_init()
+            st.session_state.user_manager = _user
+
+            invested_money = st.session_state.get('investing_money', 100.0)
+            st.session_state.portfolio.initial_cash = invested_money
+            st.session_state.portfolio.reset()
+            st.rerun()
+
+        if st.sidebar.button("Pomiń symulacje ⏩ ", use_container_width=True):
+            st.session_state.skip_simulation = True
+            st.rerun()
+
+        if st.sidebar.button("Zakończ ❌ (Pełny widok)", use_container_width=True):
+            st.session_state.in_simulation_mode = False
+            st.session_state.simulation_running = False
+            st.session_state.force_reload = True
+            st.rerun()
 
 def render_creator_sidebar():
     st.sidebar.subheader("Kreator Strategii")
@@ -118,7 +191,7 @@ def render_creator_sidebar():
     return None, 0
 
 def dashboard_sidebar():
-    mode = st.sidebar.segmented_control("",
+    mode = st.sidebar.segmented_control("Strategie",
         options=["Symulacja", "Tworzenie"],
         default="Symulacja"
     )
