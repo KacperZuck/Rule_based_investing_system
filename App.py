@@ -20,17 +20,19 @@ def init_session_state():
         st.session_state.selected_ticker = None
         st.session_state.selected_strategy = None
 
-    st.session_state.db = Database()
-    st.session_state.market_repo = MarketRepository(st.session_state.db)
-    st.session_state.user_repo = UserRepository(st.session_state.db)
-    st.session_state.asset_repo = AssetsRepository(st.session_state.db)
-    st.session_state.strategy_repo = StrategiesRepository(st.session_state.db)
+    if 'user_repo' not in st.session_state:
+        st.session_state.db = Database()
+        st.session_state.market_repo = MarketRepository(st.session_state.db)
+        st.session_state.user_repo = UserRepository(st.session_state.db)
+        st.session_state.asset_repo = AssetsRepository(st.session_state.db)
+        st.session_state.strategy_repo = StrategiesRepository(st.session_state.db)
 
     #TODO Tymczasowe mockowanie ID zalogowanego użytkownika (do testów UI)
     # Docelowo tu będzie ID z ekranu logowania
     # st.session_state.logged_user_id = 1
 
 def main():
+
     init_session_state()
 
     if 'logged_user_id' not in st.session_state or st.session_state.logged_user_id is None:
@@ -45,16 +47,11 @@ def main():
 
         # Zatrzymanie aplikacji, dopóki użytkownik się nie zaloguje
         st.stop()
-    else:
 
-    # if st.session_state.current_page == "LoginPage":
-    #     render_login()
-    # elif st.session_state.current_page == "RegisterPage":
-    #     render_register()s
-        if st.session_state.current_page == "MainPage":
-            render_dashboard()
-        elif st.session_state.current_page == "Dashbord":
-            render_dashbord()
+    if st.session_state.current_page == "MainPage":
+        render_dashboard()
+    elif st.session_state.current_page == "Dashbord":
+        render_dashbord()
 
 if __name__ == "__main__":
     main()
