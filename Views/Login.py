@@ -9,20 +9,19 @@ def render_login():
 
     with col2:  # Renderujemy formularz tylko w środkowej kolumnie!
         with st.form("login_form"):
-            email = st.text_input("📧 Adres e-mail", placeholder="jan@kowalski.pl")
-            password = st.text_input("🔑 Hasło", type="password", placeholder="••••••••")
+            email = st.text_input("Login", placeholder="e-mail")
+            password = st.text_input("Hasło", type="password", placeholder="••••••••")
 
             submit_button = st.form_submit_button("Zaloguj się", use_container_width=True)
 
-            if submit_button:
-                if not email or not password:
-                    st.warning("⚠️ Proszę wypełnić wszystkie pola.")
+        if submit_button:
+            if not email or not password:
+                st.warning("⚠️ Proszę wypełnić wszystkie pola.")
+            else:
+                user_id = st.session_state.user_repo.login(email, password)
+                if user_id:
+                    st.session_state.logged_user_id = user_id
+                    st.success("✅ Zalogowano pomyślnie! Przekierowywanie...")
+                    st.rerun()
                 else:
-                    user_id = st.session_state.user_repo.authenticate_user(email, password)
-                    if user_id:
-                        st.session_state.logged_user_id = user_id
-                        st.success("✅ Zalogowano pomyślnie! Przekierowywanie...")
-                        time.sleep(1)
-                        st.rerun()
-                    else:
-                        st.error("❌ Błędny e-mail lub hasło.")
+                    st.error("❌ Błędny e-mail lub hasło.")

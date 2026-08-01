@@ -50,7 +50,9 @@ class Database:
             r"C:\Users\zucek\Documents\SQL Server Management Studio 22\Regułowy_System_Inwestycyjny\CreateTables.sql",
             r"C:\Users\zucek\Documents\SQL Server Management Studio 22\Regułowy_System_Inwestycyjny\InsertStatic.sql",
             r"C:\Users\zucek\Documents\SQL Server Management Studio 22\Regułowy_System_Inwestycyjny\User_Strategys.sql",
-            r"C:\Users\zucek\Documents\SQL Server Management Studio 22\Regułowy_System_Inwestycyjny\ImportNDAQ.sql"
+            r"C:\Users\zucek\Documents\SQL Server Management Studio 22\Regułowy_System_Inwestycyjny\ImportNDAQ.sql",
+            r"C:\Users\zucek\Documents\SQL Server Management Studio 22\Regułowy_System_Inwestycyjny\ImportNVDA.sql",
+            r"C:\Users\zucek\Documents\SQL Server Management Studio 22\Regułowy_System_Inwestycyjny\ImportMSFT.sql"
         ]
 
         cont = self.connect()

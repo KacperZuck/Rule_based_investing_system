@@ -6,32 +6,36 @@ class UserRepository():
     def __init__(self, db : Database):
         self.db = db
 
-    def register_user(self, name: str, email: str, password: str, user_type = 1, initial_wallet =1000.0000) -> bool:
+    def register_user(self, name: str, email: str, password: str, user_type=1, initial_wallet=1000.0000) -> bool:
         cont = self.db.connect()
         cursor = cont.cursor()
 
+        # 1. Zapisujemy użytkownika (Używamy kolumny [name], a nie username! Nie ma tu też kolumny wallet!)
         query = """
-                INSERT INTO [User] (id_usertype, [name], email, [password]) \
+                INSERT INTO [User] (id_usertype, [name], email, [password])
                 VALUES (?, ?, ?, ?) \
                 """
         try:
             cursor.execute(query, (user_type, name, email, password))
-            user_id = cursor.execute("SELECT id_user FROM [User] WHERE email = ?", email).fetchone()[0]
 
-            walletq = "INSERT INTO Wallet (id_user, balance) VALUES (?, initial_wallet)"
-            cursor.execute(walletq, user_id)
+            # Pobieramy ID nowo utworzonego użytkownika
+            user_id = cursor.execute("SELECT id_user FROM [User] WHERE email = ?", (email,)).fetchone()[0]
+
+            # 2. Tworzymy dla niego portfel w OSOBNEJ tabeli (Wallet)
+            walletq = "INSERT INTO Wallet (id_user, balance) VALUES (?, ?)"
+            cursor.execute(walletq, (user_id, initial_wallet))
 
             cont.commit()
             return True
         except Exception as e:
-            print(f"{RED}[ERROR]{RESET} podczas rejsetracji: {e}")
+            print(f"[ERROR] podczas rejestracji: {e}")
             cont.rollback()
             return False
 
     def login(self, email: str, password: str) -> dict | bool:
         cont = self.db.connect()
 
-        query = "SELECT id_user FROM [User] WHERE email = ? AND password = ?"
+        query = "SELECT id_user FROM [User] WHERE email = ? AND [password] = ?"
         try:
             result = cont.cursor().execute(query, (email, password)).fetchone()
             return result[0] if result else None

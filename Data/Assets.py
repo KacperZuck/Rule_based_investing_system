@@ -49,18 +49,47 @@ class AssetsRepository():
         return None
 
     def get_portfolio_dashboard(self, id_user: int) -> pd.DataFrame:
-        """Pobiera aktualny stan konta i akcji do wyświetlenia w tabeli Streamlit."""
+        """Pobiera wszystkie pozycje (aktywne i wyłączone) do panelu."""
         cont = self.db.connect()
+        # Zwróć uwagę na dodane: a.id_assets, a.allocatedBalance, a.active
         query = """
-                SELECT i.ticker, i.[name], a.quantity, a.averagePrice, s.[name] AS managed_by
+                SELECT a.id_assets, \
+                       i.ticker, \
+                       i.[name], \
+                       a.quantity, \
+                       a.averagePrice,
+                       a.allocatedBalance, \
+                       a.active, \
+                       s.[name] AS managed_by
                 FROM Assets a
                          JOIN Instrument i ON a.id_instrument = i.id_instrument
                          LEFT JOIN Strategy s ON a.id_strategy = s.id_strategy
                 WHERE a.id_user = ? \
-                  AND a.active = 1 \
                 """
-        return pd.read_sql(query, cont, params=[id_user])
+        try:
+            import warnings
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                return pd.read_sql(query, cont, params=[id_user])
+        except Exception as e:
+            print(f"[ERROR] Pobieranie portfolio do dashboardu: {e}")
+            return pd.DataFrame()
 
+    def toggle_asset_status(self, id_assets: int, new_status: bool) -> bool:
+        """Zmienia status aktywności (włącza/wyłącza) dla konkretnej pozycji w portfelu."""
+        cont = self.db.connect()
+        query = "UPDATE Assets SET active = ? WHERE id_assets = ?"
+        try:
+            # SQL Server traktuje bit/boolean jako 1 lub 0
+            val = 1 if new_status else 0
+            cont.cursor().execute(query, (val, id_assets))
+            cont.commit()
+            return True
+        except Exception as e:
+            print(f"[ERROR] Zmiana statusu assetu (id={id_assets}): {e}")
+            cont.rollback()
+            return False
+        
     def allocate_funds_to_Asset(self, id_user: int, id_instrument: int, id_strategy: int,
                                 amount: float, quantity:float, avaragePrice:float, active = True) -> bool:
         """
@@ -83,7 +112,7 @@ class AssetsRepository():
                 ins_query = """
                             INSERT INTO Assets (id_user, id_instrument, id_strategy, allocatedBalance, 
                                                 active, quantity, averagePrice)
-                            VALUES (?, ?, ?, ?,?,?, ?) \
+                            VALUES (?, ?, ?, ?,?,?,?) \
                             """
                 cursor.execute(ins_query, (id_user, id_instrument, id_strategy, amount, active, quantity, avaragePrice))
             else:

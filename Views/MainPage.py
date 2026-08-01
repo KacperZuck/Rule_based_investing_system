@@ -22,6 +22,13 @@ def render_dashboard():
 
     st.title("RBIS - Regułowy system inwestycyjny")
     with st.sidebar:
+
+        col_space, col_logout = st.columns([3, 1])
+        with col_logout:
+            if st.button("", help="Wyloguj się z systemu", width='stretch'):
+                st.session_state.logged_user_id = None
+                st.rerun()
+
         st.header("Portfel")
         balance = st.session_state.user_repo.get_wallet(user_id)
         st.metric("Aktualne środki", f"{balance:.2f} $") # TODO __ WALUTA
@@ -35,36 +42,49 @@ def render_dashboard():
             if not user_assets.empty:
                 for _, row in user_assets.iterrows():
                     with st.container(border=True):
-                        # Bezpieczne pobranie nazwy instrumentu
+                        # Bezpieczne pobranie ID i nazwy instrumentu
+                        asset_id = row.get('id_assets')
                         ticker_val = row.get('ticker', 'Brak')
                         name_val = row.get('name', '')
+
                         st.markdown(f"**{ticker_val}** - {name_val}")
 
-                        st.markdown(f"Przeznaczona kwota: {}") #TODO __ DODANIE KWTORY PRZEZNACZONEJ
+                        # --- NOWE: Przeznaczona kwota ---
+                        raw_alloc = row.get('allocatedBalance', 0.0)
+                        alloc = 0.0 if pd.isna(raw_alloc) or raw_alloc is None else float(raw_alloc)
+                        st.markdown(f"Przeznaczony budżet: **{alloc:.2f} $**")
 
-                        #TODO __ DODANIE CZY AKTYWNA I OPJI WYŁACZENIA
+                        # --- NOWE: Przełącznik Aktywności (Toggle) ---
+                        raw_active = row.get('active', 1)
+                        is_active = bool(raw_active)
 
+                        # Zmiana stanu przełącznika
+                        new_active_status = st.toggle(
+                            label="Aktywna" if is_active else "Wyłączona",
+                            value=is_active,
+                            key=f"toggle_asset_{asset_id}"
+                        )
+
+                        # Jeśli użytkownik kliknął przełącznik, aktualizujemy bazę
+                        if new_active_status != is_active:
+                            success = st.session_state.asset_repo.toggle_asset_status(asset_id, new_active_status)
+                            if success:
+                                st.rerun()
                         col1, col2 = st.columns(2)
-
-                        # 1. Bezpieczne odczytanie Ilości
                         raw_qty = row.get('quantity', 0.0)
                         qty = 0.0 if pd.isna(raw_qty) or raw_qty is None else float(raw_qty)
 
-                        # 2. Bezpieczne odczytanie Ceny Średniej
                         raw_price = row.get('averagePrice', 0.0)
                         price = 0.0 if pd.isna(raw_price) or raw_price is None else float(raw_price)
 
-                        # Rysowanie kafelków (Metrics)
                         col1.metric("Ilość", f"{qty:.4f}")
                         col2.metric("Śr. Cena", f"{price:.2f} $")
 
-                        # Sprawdzenie kto steruje strategią
                         managed_by = row.get('managed_by')
                         if pd.notna(managed_by) and managed_by:
-                            st.caption(f"🤖 Zarządzane przez: **{managed_by}**")
+                            st.caption(f"Zarządzane przez: **{managed_by}**")
             else:
                 st.info("Brak aktywnych pozycji w portfelu.")
-
         with asset_tab[1]:
             try:
                 # Wczytywanie strategii przypisanych/stworzonych przez użytkownika

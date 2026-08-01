@@ -8,12 +8,12 @@ def render_register():
     col1, col2, col3 = st.columns([1, 2, 1])
 
     with col2:
-        new_user = st.text_input("👤 Nazwa użytkownika", placeholder="Wybierz unikalną nazwę")
-        new_email = st.text_input("📧 Adres e-mail", placeholder="Wprowadź swój adres e-mail")
-        new_pass = st.text_input("🔑 Hasło", type="password", placeholder="Wprowadź silne hasło")
-        new_pass_confirm = st.text_input("🔑 Potwierdź hasło", type="password", placeholder="Powtórz hasło")
-
-        submit_button = st.form_submit_button("Zarejestruj konto")
+        with st.form("register_form"):
+            new_user = st.text_input("Nazwa użytkownika", placeholder="Wybierz unikalną nazwę")
+            new_email = st.text_input("Adres e-mail", placeholder="Wprowadź swój adres e-mail")
+            new_pass = st.text_input("🔑 Hasło", type="password", placeholder="Wprowadź silne hasło")
+            new_pass_confirm = st.text_input("🔑 Potwierdź hasło", type="password", placeholder="Powtórz hasło")
+            submit_button = st.form_submit_button("Zarejestruj konto", width='stretch')
 
         if submit_button:
             if not new_user or not new_email or not new_pass or not new_pass_confirm:
