@@ -61,7 +61,8 @@ class AssetsRepository():
                 """
         return pd.read_sql(query, cont, params=[id_user])
 
-    def allocate_funds_to_Asset(self, id_user: int, id_instrument: int, id_strategy: int, amount: float) -> bool:
+    def allocate_funds_to_Asset(self, id_user: int, id_instrument: int, id_strategy: int,
+                                amount: float, quantity:float, avaragePrice:float, active = True) -> bool:
         """
         Przenosi środki z głównego portfela (Wallet) do budżetu konkretnej strategii (Assets).
         Uruchamiane, gdy użytkownik w Streamlit przypisuje budżet do bota.
@@ -80,10 +81,11 @@ class AssetsRepository():
             position = self.get_user_position(id_user, id_instrument, id_strategy)
             if not position:
                 ins_query = """
-                            INSERT INTO Assets (id_user, id_instrument, id_strategy, allocatedBalance)
-                            VALUES (?, ?, ?, ?) \
+                            INSERT INTO Assets (id_user, id_instrument, id_strategy, allocatedBalance, 
+                                                active, quantity, averagePrice)
+                            VALUES (?, ?, ?, ?,?,?, ?) \
                             """
-                cursor.execute(ins_query, (id_user, id_instrument, id_strategy, amount))
+                cursor.execute(ins_query, (id_user, id_instrument, id_strategy, amount, active, quantity, avaragePrice))
             else:
                 cursor.execute("UPDATE Assets SET allocatedBalance = allocatedBalance + ? WHERE id_assets = ?",
                                (amount, position["id_assets"]))

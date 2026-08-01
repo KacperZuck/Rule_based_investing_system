@@ -33,23 +33,54 @@ def render_dashboard():
 
         with asset_tab[0]:
             if not user_assets.empty:
-                cols_to_drop = [col for col in user_assets.columns if 'id' in col.lower()]
-                display = user_assets.drop(columns=cols_to_drop)
-                st.dataframe(display, width='stretch', hide_index=True)
+                for _, row in user_assets.iterrows():
+                    with st.container(border=True):
+                        # Bezpieczne pobranie nazwy instrumentu
+                        ticker_val = row.get('ticker', 'Brak')
+                        name_val = row.get('name', '')
+                        st.markdown(f"**{ticker_val}** - {name_val}")
+
+                        st.markdown(f"Przeznaczona kwota: {}") #TODO __ DODANIE KWTORY PRZEZNACZONEJ
+
+                        #TODO __ DODANIE CZY AKTYWNA I OPJI WYŁACZENIA
+
+                        col1, col2 = st.columns(2)
+
+                        # 1. Bezpieczne odczytanie Ilości
+                        raw_qty = row.get('quantity', 0.0)
+                        qty = 0.0 if pd.isna(raw_qty) or raw_qty is None else float(raw_qty)
+
+                        # 2. Bezpieczne odczytanie Ceny Średniej
+                        raw_price = row.get('averagePrice', 0.0)
+                        price = 0.0 if pd.isna(raw_price) or raw_price is None else float(raw_price)
+
+                        # Rysowanie kafelków (Metrics)
+                        col1.metric("Ilość", f"{qty:.4f}")
+                        col2.metric("Śr. Cena", f"{price:.2f} $")
+
+                        # Sprawdzenie kto steruje strategią
+                        managed_by = row.get('managed_by')
+                        if pd.notna(managed_by) and managed_by:
+                            st.caption(f"🤖 Zarządzane przez: **{managed_by}**")
             else:
-                st.info("Brak przypisanych aktywów")
+                st.info("Brak aktywnych pozycji w portfelu.")
 
         with asset_tab[1]:
             try:
                 # Wczytywanie strategii przypisanych/stworzonych przez użytkownika
                 df_user_strats = st.session_state.asset_repo.get_user_private_strategies(user_id)
                 if not df_user_strats.empty:
-                    st.dataframe(df_user_strats, width='stretch', hide_index=True)
+                    # Wyświetlanie strategii jako minimalistycznych Kafelków
+                    for _, row in df_user_strats.iterrows():
+                        with st.container(border=True):
+                            st.markdown(f"**🧩 {row['name']}**")
+                            col1, col2 = st.columns(2)
+                            col1.caption(f"⬆️ Kupno: **{row['thresholdBuy']}**")
+                            col2.caption(f"⬇️ Sprzedaż: **{row['thresholdSell']}**")
                 else:
                     st.info("Brak Twoich własnych zapisanych strategii.")
             except Exception:
                 st.info("Brak zapisanych strategii.")
-
 
     st.subheader("Główny widok")
 

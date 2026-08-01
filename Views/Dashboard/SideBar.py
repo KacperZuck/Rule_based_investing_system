@@ -2,6 +2,8 @@ import ast
 
 import streamlit as st
 from Logic.Static.indicator_map import INDICATOR_MAP
+from Logic.Static.maps import CANDLESTICK
+
 
 def render_sidebar_controls(ticker):
     st.sidebar.subheader("Ustawienia Danych")
@@ -28,6 +30,7 @@ def render_sidebar():
         st.sidebar.warning("Brak strategii")
         st.stop()
     selected = st.sidebar.selectbox("Wybierz dostepne strategie", available_strats)
+    custom_strategy_name = st.sidebar.text_input("Dostosuj nazwę (dla Twojego portfela)", value=f"{selected}")
 
     strat_obj = u_manager.strategies[selected] #TODO __ METODA W STRATEGY ::: get_signals_config
     default_t_buy = float(strat_obj.threshold_buy) if strat_obj.threshold_buy is not None else 0.5
@@ -48,13 +51,23 @@ def render_sidebar():
                                           min_value=0.1, max_value=1.0)
 
     if st.sidebar.button("Dodaj strategie do portfela", use_container_width=True):
+
+        if 'full_df' in st.session_state and not st.session_state.full_df.empty:
+            current_price = st.session_state.full_df[CANDLESTICK['CLOSE']].iloc[-1]
+        else:
+            st.sidebar.error("Błąd: Brak załadowanych danych cenowych.")
+            st.stop()
+
         success = st.session_state.user_manager.save_strategy_to_db(
             user_id=st.session_state.logged_user_id,
-            strategy_name=selected,
+            strategy_name=custom_strategy_name,
+            origin_name=selected,
             id_instrument=st.session_state.market_repo.get_instrument_id(st.session_state.selected_ticker),
             user_repo=st.session_state.user_repo,
             asset_repo=st.session_state.asset_repo,
             strategy_repo=st.session_state.strategy_repo,
+            quantity= st.session_state.investing_money/current_price,
+            avaregePrice= current_price,
             relocated_money= st.session_state.investing_money,
             threshold_buy=user_t_buy,
             threshold_sell=user_t_sell

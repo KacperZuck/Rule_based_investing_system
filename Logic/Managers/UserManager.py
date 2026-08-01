@@ -95,8 +95,8 @@ class UserManager(Manager):
 
 
     #TODO __ USTAWIC GLOBALNE ST oraz zamienic metode na transakcyjna
-    def save_strategy_to_db(self, user_id, strategy_name, id_instrument, user_repo, asset_repo, strategy_repo, relocated_money=100.0,
-                            threshold_buy=1.0, threshold_sell=1.0):
+    def save_strategy_to_db(self, user_id, strategy_name,origin_name, id_instrument, user_repo, asset_repo, strategy_repo,
+                            quantity, avaregePrice, relocated_money=100.0, threshold_buy=1.0, threshold_sell=1.0):
         """Waliduje środki i używa repozytoriów do zapisu nowej prywatnej strategii."""
 
         current_balance = user_repo.get_wallet(user_id)  # lub asset_repo.get_wallet_balance(user_id)
@@ -109,7 +109,7 @@ class UserManager(Manager):
         try:
             strat_config = None
             for s in self.strategies.values():
-                if s.name == strategy_name:
+                if s.name == origin_name:
                     strat_config = s
                     break
 
@@ -118,11 +118,8 @@ class UserManager(Manager):
                 st.error("Nie znaleziono konfiguracji strategii do zapisu.")
                 return False
 
-            # 2. Zapis strategii jako prywatnej za pomocą metody z repozytorium
-            # Repozytorium (add_strategy) automatycznie obsłuży INSERT i zwróci wygenerowane ID
-            custom_name = f"{strategy_name} [User_{user_id}]" #TODO W PRZYSZLOSCI NA USER NAME
             new_strat_id = strategy_repo.add_strategy(
-                name=custom_name,
+                name=strategy_name,
                 public=False,
                 thresholdBuy=threshold_buy,  # Pobierane z UI
                 thresholdSell=threshold_sell  # Pobierane z UI
@@ -163,7 +160,9 @@ class UserManager(Manager):
                 id_user=user_id,
                 id_instrument=id_instrument,
                 id_strategy=new_strat_id,
-                amount=relocated_money
+                amount=relocated_money,
+                quantity= quantity,
+                avaragePrice= avaregePrice
             )
 
             if not success_allocation:

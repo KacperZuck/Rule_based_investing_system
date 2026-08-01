@@ -6,7 +6,7 @@ class UserRepository():
     def __init__(self, db : Database):
         self.db = db
 
-    def register_user(self, user_type: int, name: str, email: str, password: str) -> bool:
+    def register_user(self, name: str, email: str, password: str, user_type = 1, initial_wallet =1000.0000) -> bool:
         cont = self.db.connect()
         cursor = cont.cursor()
 
@@ -18,7 +18,7 @@ class UserRepository():
             cursor.execute(query, (user_type, name, email, password))
             user_id = cursor.execute("SELECT id_user FROM [User] WHERE email = ?", email).fetchone()[0]
 
-            walletq = "INSERT INTO Wallet (id_user, balance) VALUES (?, 1000.0000)"
+            walletq = "INSERT INTO Wallet (id_user, balance) VALUES (?, initial_wallet)"
             cursor.execute(walletq, user_id)
 
             cont.commit()
@@ -28,27 +28,16 @@ class UserRepository():
             cont.rollback()
             return False
 
-    def login(self, name: str, email: str, password: str) -> dict | bool:
+    def login(self, email: str, password: str) -> dict | bool:
         cont = self.db.connect()
 
-        query = "SELECT id_user, [name], [password] FROM [User] WHERE email = ?"
-
+        query = "SELECT id_user FROM [User] WHERE email = ? AND password = ?"
         try:
-            cursor = cont.cursor()
-            cursor.execute(query, (email,))
-            data = cursor.fetchone()
-            if data:
-                db_name = data[1]
-                db_pass = data[2]
-                if db_name == name and db_pass == password:
-                    return {"id_user": data[0], "name": data[1], "password": data[2]}
-                else:
-                    print(f"{YELLOW}[INFO]{RESET} błąd logowania, niepoprawne dane")
-            else:
-                print(f"{YELLOW}[INFO]{RESET} nie znaleziono użytkownika")
+            result = cont.cursor().execute(query, (email, password)).fetchone()
+            return result[0] if result else None
         except Exception as e:
-            print(f"{RED}[ERROR]{RESET} zapytania dla logowania: {e}")
-        return False
+            print(f"{RED}[ERROR]{RESET} Autentykacja: {e}")
+            return None
 
     def get_wallet(self, id_user: int) -> float:
         cont = self.db.connect()
