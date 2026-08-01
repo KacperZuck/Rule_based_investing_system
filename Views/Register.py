@@ -24,6 +24,7 @@ def render_register():
                 # Zapisujemy do bazy razem z e-mailem
                 success = st.session_state.user_repo.register_user(new_user, new_email, new_pass)
                 if success:
-                    st.success("🎉 Konto zostało pomyślnie utworzone! Możesz się teraz zalogować w zakładce obok.")
+                    st.success("Konto zostało pomyślnie utworzone! Możesz się teraz zalogować w zakładce obok.")
+                    st.rerun()
                 else:
                     st.error("❌ Błąd rejestracji. E-mail lub nazwa użytkownika mogą być już zajęte.")

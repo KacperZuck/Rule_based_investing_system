@@ -23,11 +23,9 @@ def render_dashboard():
     st.title("RBIS - Regułowy system inwestycyjny")
     with st.sidebar:
 
-        col_space, col_logout = st.columns([3, 1])
-        with col_logout:
-            if st.button("", help="Wyloguj się z systemu", width='stretch'):
-                st.session_state.logged_user_id = None
-                st.rerun()
+        if st.button("Wyloguj", help="Wyloguj się z systemu", width='stretch'):
+            st.session_state.logged_user_id = None
+            st.rerun()
 
         st.header("Portfel")
         balance = st.session_state.user_repo.get_wallet(user_id)

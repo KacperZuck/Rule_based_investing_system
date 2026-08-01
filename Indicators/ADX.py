@@ -2,6 +2,7 @@ import pandas as pd
 import numpy as np
 from Indicators.SMA import SMA
 from Indicators.INDICATOR import Indicator
+from Logic.Static.maps import CANDLESTICK
 
 
 class ADX(Indicator):
@@ -9,11 +10,17 @@ class ADX(Indicator):
         super().__init__(name, params, columns)
         self.N = params[0]
         self.last_row = None
+
     def count(self, df):
         # open = df[self.columns[0]]
-        high = df[self.columns[1]]
-        low = df[self.columns[2]]
-        close = df[self.columns[3]]
+        # high = df[self.columns[1]]
+        # low = df[self.columns[2]]
+        # close = df[self.columns[3]]
+
+        high = df[CANDLESTICK["HIGH"]]
+        low = df[CANDLESTICK["LOW"]]
+        close = df[CANDLESTICK["CLOSE"]]
+
         adx = df.copy()
 
         tr1 = high - low

@@ -191,7 +191,17 @@ def run_integration_tests(db):
     # -------------------------------------------------------------------------
     print("\n--- TEST ASSETS ---")
 
-    if asset_repo.allocate_funds_to_Asset(id_user, ID_INSTRUMENT, id_strategy, amount=500.0):
+    test_quantity = 2.5
+    test_avg_price = 200.0
+
+    if asset_repo.allocate_funds_to_Asset(
+            id_user=id_user,
+            id_instrument=ID_INSTRUMENT,
+            id_strategy=id_strategy,
+            amount=500.0,
+            quantity=test_quantity,
+            avaragePrice=test_avg_price
+    ):
         print(f"{GREEN}[OK]{RESET} Alokowano 500.0 do sub-portfela strategii.")
     else:
         print(f"{RED}[FAIL]{RESET} alokacji")

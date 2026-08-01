@@ -116,7 +116,7 @@ def render_dashbord():
     if selected_strat:
         st.session_state.user_manager.load_strategy(selected_strat)
 
-        st.subheader("📈 Wykres Strategii i Sygnały")
+        st.subheader("📈 Wykres instrumentu i Sygnały")
         plotter = StrategyPlot(selected_strat, st.session_state.user_manager, show_signals=st.session_state.in_simulation_mode)
 
         comp_header = st.empty()
@@ -185,7 +185,7 @@ def render_dashbord():
         st.warning("Wybierz strategię do analizy w panelu bocznym.")
 
     st.divider()
-    st.subheader("Panel Debugowania (Laboratorium)")
+    st.subheader("Panel obliczeń - tabele danych")
     u_manager = st.session_state.user_manager
     col_d1, col_d2, col_d3 = st.columns(3)
     with col_d1:

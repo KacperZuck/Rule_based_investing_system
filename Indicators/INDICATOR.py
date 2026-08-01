@@ -25,21 +25,14 @@ class Indicator:
         raw_state = logic_func(logic_params, all_results)
 
         # 2. Toggle historyczny (Filtrowanie duplikatów stanu)
-        final_signals = pd.Series(NEUTRAL, index=raw_state.index)
-        current_state = NEUTRAL
+        final_signals = raw_state.replace(NEUTRAL, np.nan).ffill().fillna(NEUTRAL)
 
-        for idx, val in raw_state.items():
-            if val != NEUTRAL and val != current_state:
-                final_signals.loc[idx] = val
-                current_state = val
-            elif val == -current_state:  # Obsługa natychmiastowego odwrócenia
-                final_signals.loc[idx] = val
-                current_state = val
+        if not final_signals.empty:
+            self.last_signal = final_signals.iloc[-1]
+        else:
+            self.last_signal = NEUTRAL
 
-        # 3. Synchronizacja stanu Live
-        self.last_signal = current_state
-
-        # 4. Zapis
+            # 4. Zapis
         self.results = pd.DataFrame({
             self.name: all_results[self.name],
             sig_col: final_signals.astype(int)
@@ -51,14 +44,16 @@ class Indicator:
         sig_col = f"{self.name}_signal"
         logic_func = getattr(self, SIGNALS_MAP[logic_type])
 
-        # Pobierz surowy stan (obecna strefa)
+        # Pobierz surowy stan (obecna strefa) na NAJNOWSZEJ świecy
         raw_val = logic_func(logic_params, all_results).iloc[-1]
 
-        # Logika Toggle Live: Emituj tylko przy zmianie na inny NIEZEROWY sygnał
-        final_val = NEUTRAL
-        if raw_val != NEUTRAL and raw_val != self.last_signal:
-            final_val = raw_val
+        # Logika State Live: Jeśli pojawił się nowy, konkretny sygnał (1 lub -1), nadpisz stan.
+        # W przeciwnym razie (gdy raw_val == 0), TRZYMAMY POPRZEDNI STAN.
+        if raw_val != NEUTRAL:
             self.last_signal = raw_val
+
+        # final_val to teraz nasz ciągły stan
+        final_val = self.last_signal
 
         last_idx = all_results.index[-1]
         if self.results is None or self.results.empty:

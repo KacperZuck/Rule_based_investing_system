@@ -29,7 +29,7 @@ class Strategy:
         result[((sell_sum/signals_count) >= self.threshold_sell) & (sell_sum > 0)] = -1
 
         self.results = result
-        if result is not None:
+        if not result.empty:
             if result.iloc[-1] == 1:
                 self.buy_assets()
             elif result.iloc[-1] == -1:
