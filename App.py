@@ -6,9 +6,11 @@ from Data.Market import MarketRepository
 from Data.User import UserRepository
 from Data.Assets import AssetsRepository
 from Data.Strategies import StrategiesRepository
+from Views.Login import render_login
 
 from Views.MainPage import render_dashboard
 from Views.Dashboard.Dashbord import render_dashbord
+from Views.Register import render_register
 
 st.set_page_config(page_title="RBIS", layout="wide")
 
@@ -31,10 +33,24 @@ def init_session_state():
 def main():
     init_session_state()
 
+    # if 'logged_user_id' not in st.session_state or st.session_state.logged_user_id is None:
+    #     st.title("Witaj w RBIS System")
+    #     tab_login, tab_register = st.tabs(["Logowanie", "Rejestracja"])
+    #
+    #     with tab_login:
+    #         render_login()
+    #
+    #     with tab_register:
+    #         render_register()
+    #
+    #     # Zatrzymanie aplikacji, dopóki użytkownik się nie zaloguje
+    #     st.stop()
+    # else:
+
     # if st.session_state.current_page == "LoginPage":
     #     render_login()
     # elif st.session_state.current_page == "RegisterPage":
-    #     render_register()
+    #     render_register()s
     if st.session_state.current_page == "MainPage":
         render_dashboard()
     elif st.session_state.current_page == "Dashbord":

@@ -20,7 +20,6 @@ def render_dashbord():
 
     # --- 1. USTAWIENIA W PASKU BOCZNYM ---
     user_data_range, user_sim_range = render_sidebar_controls(ticker)
-    st.sidebar.divider()
 
     if 'df_ticker' not in st.session_state or st.session_state.get('last_ticker') != ticker:
         try:

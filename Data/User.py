@@ -77,3 +77,29 @@ class UserRepository():
             print(f"{RED}[ERROR]{RESET} podczas aktualizowania wartosci portfela w bazie: {e}")
             cont.rollback()
         return False
+
+    def authenticate_user(self, username, password):
+        """Sprawdza loginy w bazie i zwraca id_user, jeśli są poprawne."""
+        cont = self.db.connect()
+        # W przyszłości pamiętaj, by hasła hashować (np. bcrypt), na razie sprawdzamy czysty tekst
+        query = "SELECT id_user FROM [User] WHERE username = ? AND password = ?"
+        try:
+            result = cont.cursor().execute(query, (username, password)).fetchone()
+            return result[0] if result else None
+        except Exception as e:
+            print(f"[ERROR] Autentykacja: {e}")
+            return None
+
+    def register_user(self, username, password, initial_wallet=1000.0):
+        """Dodaje nowego użytkownika do bazy z początkowym saldem."""
+        cont = self.db.connect()
+        # Zakładamy, że tabela nazywa się [User] z polami username, password, wallet
+        query = "INSERT INTO [User] (username, password, wallet) VALUES (?, ?, ?)"
+        try:
+            cont.cursor().execute(query, (username, password, initial_wallet))
+            cont.commit()
+            return True
+        except Exception as e:
+            print(f"[ERROR] Rejestracja: {e}")
+            cont.rollback()
+            return False

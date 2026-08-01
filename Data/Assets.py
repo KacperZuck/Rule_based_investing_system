@@ -151,3 +151,23 @@ class AssetsRepository():
             print(f"{RED}[ERROR]{RESET} podczas transakcji po sygnale {trade_type} dla strategii (id: {id_strategy}): {e}")
             conn.rollback()
             return False
+
+    def get_user_private_strategies(self, id_user: int) -> pd.DataFrame:
+        """Pobiera niepubliczne strategie przypisane bezpośrednio do użytkownika w tabeli Assets."""
+        cont = self.db.connect()
+        query = """
+                SELECT DISTINCT s.[name], s.thresholdBuy, s.thresholdSell
+                FROM Strategy s
+                         JOIN Assets a ON s.id_strategy = a.id_strategy
+                WHERE a.id_user = ? \
+                  AND s.[public] = 0 \
+                """
+        try:
+            import warnings
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                df = pd.read_sql(query, cont, params=[id_user])
+            return df
+        except Exception as e:
+            print(f"[ERROR] Pobieranie prywatnych strategii usera {id_user}: {e}")
+            return pd.DataFrame()

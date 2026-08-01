@@ -29,29 +29,41 @@ def render_sidebar():
         st.stop()
     selected = st.sidebar.selectbox("Wybierz dostepne strategie", available_strats)
 
-    #TODO __ POPRAWA ABY SPRAWDZAŁO MAX Z WARTOŚCIĄ KASY W PORTFELU oraz zabierało z portfela
-    st.session_state.investing_money = st.sidebar.number_input("Zadeklaruj inwestowaną kwotę", value=100, min_value=100)
+    strat_obj = u_manager.strategies[selected] #TODO __ METODA W STRATEGY ::: get_signals_config
+    default_t_buy = float(strat_obj.threshold_buy) if strat_obj.threshold_buy is not None else 0.5
+    default_t_sell = float(strat_obj.threshold_sell) if strat_obj.threshold_sell is not None else 0.5
+
+    st.session_state.investing_money = st.sidebar.number_input("Zadeklaruj inwestowaną kwotę ($)", value=100.0,
+                                                               min_value=1.0)
 
     user_sim_range = st.sidebar.number_input(
         "Ilość świec do symulacji",
         min_value=0, max_value=1000, value=40, step=5,
-        key="user_sim_range"  # Klucz pozwala na odczytanie wartości na górze Dashbord.py
+        key="user_sim_range"
     )
 
+    user_t_buy = st.sidebar.number_input("Własny próg kupna (Threshold Buy)", value=default_t_buy, step=0.05,
+                                         min_value=0.1, max_value=1.0)
+    user_t_sell = st.sidebar.number_input("Własny próg sprzedaży (Threshold Sell)", value=default_t_sell, step=0.05,
+                                          min_value=0.1, max_value=1.0)
+
     if st.sidebar.button("Dodaj strategie do portfela", use_container_width=True):
-        # Pobieramy konfigurację aktualnych strategii
-        config_to_save = u_manager.get_strategies_config()
+        success = st.session_state.user_manager.save_strategy_to_db(
+            user_id=st.session_state.logged_user_id,
+            strategy_name=selected,
+            id_instrument=st.session_state.market_repo.get_instrument_id(st.session_state.selected_ticker),
+            user_repo=st.session_state.user_repo,
+            asset_repo=st.session_state.asset_repo,
+            strategy_repo=st.session_state.strategy_repo,
+            relocated_money= st.session_state.investing_money,
+            threshold_buy=user_t_buy,
+            threshold_sell=user_t_sell
+        )
+        if success:
+            st.sidebar.success(f"Strategia {selected} zapisana w Twoim Portfelu")
+        else:
+            st.sidebar.warning("Strategia nie zostałą dodana")
 
-        # TODO: Wysłanie do bazy danych
-        # st.session_state.asset_repo.save_user_asset(
-        #     user_id=st.session_state.logged_user_id,
-        #     ticker=u_manager.ticker,
-        #     invested=investing_money,
-        #     config=config_to_save,
-        #     signals=u_manager.df_signals # Przekazanie df do zapisu historycznego w bazie
-        # )
-
-        st.sidebar.success(f"Strategia {selected} zapisana w Twoim Portfelu")
     st.sidebar.divider()
 
     st.sidebar.subheader("Symulacja")
@@ -114,6 +126,11 @@ def render_simulation_controls(init_sim_callback):
 def render_creator_sidebar():
     st.sidebar.subheader("Kreator Strategii")
     new_strat_name = st.sidebar.text_input("Nazwa nowej strategii", placeholder="wpisz nazwe...")
+    t_buy = st.sidebar.number_input("Własny próg kupna (Threshold Buy)", value=0.5, step=0.05,
+                                         min_value=0.1, max_value=1.0)
+    t_sell = st.sidebar.number_input("Własny próg sprzedaży (Threshold Sell)", value=0.5, step=0.05,
+                                          min_value=0.1, max_value=1.0)
+
     st.sidebar.divider()
 
     selected_ind_key = st.sidebar.selectbox("Dodaj wskaźnik", list(INDICATOR_MAP.keys()))
@@ -179,9 +196,12 @@ def render_creator_sidebar():
                 }
             }
 
+            # Wykorzystujemy pobrane wartości new_t_buy i new_t_sell
             success = st.session_state.user_manager.add_custom_strategy(
                 new_strat_name,
-                [new_signal_cfg]
+                [new_signal_cfg],
+                th_buy=t_buy,
+                th_sell=t_sell
             )
 
             if success:

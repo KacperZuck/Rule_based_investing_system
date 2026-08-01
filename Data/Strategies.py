@@ -250,3 +250,25 @@ class StrategiesRepository():
         except Exception as e:
             print(f"{RED}[ERROR]{RESET}  Błąd podczas pobierania tabel konfiguracyjnych: {e}")
             return {}
+
+    def get_indicator_id_by_code(self, code: str) -> int:
+        """Zwraca ID wskaźnika na podstawie jego kodu (np. 'EMA')."""
+        cont = self.db.connect()
+        query = "SELECT i.id_indicator FROM Indicator i JOIN Code c ON i.id_code = c.id_code WHERE c.code = ?"
+        try:
+            result = cont.cursor().execute(query, (code,)).fetchone()
+            return result[0] if result else None
+        except Exception as e:
+            print(f"[ERROR] Pobieranie id_indicator dla {code}: {e}")
+            return None
+
+    def get_logic_id_by_type(self, logic_type: str) -> int:
+        """Zwraca ID logiki na podstawie typu (np. 'CROSSOVER')."""
+        cont = self.db.connect()
+        query = "SELECT id_logic FROM Logic WHERE [type] = ?"
+        try:
+            result = cont.cursor().execute(query, (logic_type,)).fetchone()
+            return result[0] if result else None
+        except Exception as e:
+            print(f"[ERROR] Pobieranie id_logic dla {logic_type}: {e}")
+            return None

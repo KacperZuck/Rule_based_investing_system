@@ -100,3 +100,14 @@ class MarketRepository():
         except Exception as e:
             print(f"[ERROR] podczas zapytania o instrumenty dla main page: {e}")
             return pd.DataFrame()
+
+    def get_instrument_id(self, ticker: str) -> int:
+        """Pobiera ID instrumentu na podstawie jego tickera."""
+        cont = self.db.connect()
+        query = "SELECT id_instrument FROM Instrument WHERE ticker = ?"
+        try:
+            result = cont.cursor().execute(query, (ticker,)).fetchone()
+            return result[0] if result else None
+        except Exception as e:
+            print(f"[ERROR] Pobieranie ID instrumentu: {e}")
+            return None

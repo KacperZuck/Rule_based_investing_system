@@ -24,22 +24,32 @@ def render_dashboard():
     with st.sidebar:
         st.header("Portfel")
         balance = st.session_state.user_repo.get_wallet(user_id)
-        st.metric("Aktualne środki", f"{balance:.2f}") # TODO __ WALUTA
+        st.metric("Aktualne środki", f"{balance:.2f} $") # TODO __ WALUTA
         st.divider()
         st.subheader("Twoje pozycje i strategie")
-        user_assets = st.session_state.asset_repo.get_portfolio_dashboard(user_id)
-        asset_tab = st.tabs(["Pozycje", "Strategie", "Instrumenty"])
-        with asset_tab[0]:
-           # st.write("Pozycje i strategie")
-            if not user_assets.empty:
-                cols = [col for col in user_assets.columns if 'id' in col.lower()]
-                display = user_assets.drop(columns=cols)
-                st.dataframe(display, width='stretch', hide_index=True)
-                st.divider()
-            else:
-                st.info("Brak przypisanych strategii")
 
-        # st.info("NARAZIE BRAK \nbedzie --> listę z asset_repo.get_portfolio_dashboard()  ")
+        user_assets = st.session_state.asset_repo.get_portfolio_dashboard(user_id)
+        asset_tab = st.tabs(["Pozycje", "Strategie"])
+
+        with asset_tab[0]:
+            if not user_assets.empty:
+                cols_to_drop = [col for col in user_assets.columns if 'id' in col.lower()]
+                display = user_assets.drop(columns=cols_to_drop)
+                st.dataframe(display, width='stretch', hide_index=True)
+            else:
+                st.info("Brak przypisanych aktywów")
+
+        with asset_tab[1]:
+            try:
+                # Wczytywanie strategii przypisanych/stworzonych przez użytkownika
+                df_user_strats = st.session_state.asset_repo.get_user_private_strategies(user_id)
+                if not df_user_strats.empty:
+                    st.dataframe(df_user_strats, width='stretch', hide_index=True)
+                else:
+                    st.info("Brak Twoich własnych zapisanych strategii.")
+            except Exception:
+                st.info("Brak zapisanych strategii.")
+
 
     st.subheader("Główny widok")
 
