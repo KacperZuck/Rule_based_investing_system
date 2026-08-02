@@ -129,26 +129,24 @@ class Manager():
             self.df_data.at[current_date, col] = df.at[current_date, col]
 
         # 3. KRYTYCZNA POPRAWKA: Przeliczamy wskaźniki na zaktualizowanej PEŁNEJ historii.
-        # Gwarantuje to, że wskaźniki rekursywne (jak EMA) będą miały ciągłość danych!
         for name, indicator in self.indicators.items():
             new_data = indicator.count(self.df_data)
 
-            # Wymuszamy poprawne nazewnictwo, by CrossOver wiedział, czego szukać
+            indicator.results = new_data
+
             if isinstance(new_data, pd.Series):
                 new_data.name = name
-                val = new_data.iloc[-1]
+                self.df_data.at[current_date, name] = new_data.iloc[-1]
+
             elif isinstance(new_data, pd.DataFrame):
                 if len(new_data.columns) == 1:
                     new_data.columns = [name]
-                val = new_data.iloc[-1, 0]
+
+                for col in new_data.columns:
+                    self.df_data.at[current_date, col] = new_data[col].iloc[-1]
             else:
-                val = new_data
+                self.df_data.at[current_date, name] = new_data
 
-            # Zapisujemy wyliczone wartości z powrotem do wskaźnika i do bazy
-            indicator.results = new_data
-            self.df_data.at[current_date, name] = val
-
-        # --- LOGIKA SYGNAŁÓW POZOSTAJE BEZ ZMIAN ---
         new_signals = pd.DataFrame(index=[current_date])
 
         for strat_name, strategy in self.strategies.items():

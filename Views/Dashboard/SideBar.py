@@ -12,7 +12,7 @@ def render_sidebar_controls(ticker):
         "Ilość pobranych świec",
         min_value=50, max_value=2000, value=100, step=50
     )
-    user_sim_range = st.session_state.get('user_sim_range', 40)
+    user_sim_range = st.session_state.get('user_sim_range', 90)
 
     if user_sim_range >= user_data_range:
         st.sidebar.error("Błąd: Ilość świec symulacji musi być mniejsza od całkowitej!")
@@ -41,7 +41,7 @@ def render_sidebar():
 
     user_sim_range = st.sidebar.number_input(
         "Ilość świec do symulacji",
-        min_value=0, max_value=1000, value=40, step=5,
+        min_value=0, max_value=2000, value=90, step=5,
         key="user_sim_range"
     )
 
@@ -138,6 +138,10 @@ def render_simulation_controls(init_sim_callback):
 
 def render_creator_sidebar():
     st.sidebar.subheader("Kreator Strategii")
+
+    if 'temp_signals' not in st.session_state:
+        st.session_state.temp_signals = []
+
     new_strat_name = st.sidebar.text_input("Nazwa nowej strategii", placeholder="wpisz nazwe...")
     t_buy = st.sidebar.number_input("Własny próg kupna (Threshold Buy)", value=0.5, step=0.05,
                                          min_value=0.1, max_value=1.0)
@@ -146,6 +150,18 @@ def render_creator_sidebar():
 
     st.sidebar.divider()
 
+    # SYGNALY
+    if st.session_state.temp_signals:
+        st.sidebar.markdown(f"**Obecne sygnały ({len(st.session_state.temp_signals)}/5):**")
+        for i, sig in enumerate(st.session_state.temp_signals):
+            st.sidebar.caption(f"{i + 1}. {sig['type']}{sig['params']} | Logika: {sig['logic']}")
+
+        if st.sidebar.button("Wyczyść listę", key="clear_sigs"):
+            st.session_state.temp_signals = []
+            st.rerun()
+        st.sidebar.divider()
+
+    st.sidebar.markdown("#### Dodaj nowy sygnał")
     selected_ind_key = st.sidebar.selectbox("Dodaj wskaźnik", list(INDICATOR_MAP.keys()))
     meta = INDICATOR_MAP[selected_ind_key]
 
@@ -173,12 +189,20 @@ def render_creator_sidebar():
         logic_type = st.sidebar.selectbox("Logika sygnału", meta["logic"])
 
         if logic_type == "THRESHOLD":
-            logic_params["low"] = st.sidebar.number_input("Próg Kupna (Low)", value=30)
-            logic_params["high"] = st.sidebar.number_input("Próg Sprzedaży (High)", value=70)
+            logic_params["low"] = st.sidebar.number_input("Próg Kupna (Low)", value=30, format="%.2f")
+            logic_params["high"] = st.sidebar.number_input("Próg Sprzedaży (High)", value=70, format="%.2f")
+
+            if logic_params["low"] == logic_params["high"]:
+                st.sidebar.caption("ℹ️ Progi są równe - sygnał będzie przecięciem (logika CROSSOVER)")
+
         elif logic_type == "CROSSOVER":
             st.sidebar.write("Sygnał dla przecięcia lini")
-            available_targets = ["CLOSE"] + list(INDICATOR_MAP.keys())
-            logic_params["target"] = st.sidebar.selectbox("Przecięcie z:", available_targets)
+            try:
+                bounds_map = st.session_state.market_repo.get_indicators_bounds()
+                targets = ["CLOSE"] + [k for k in INDICATOR_MAP.keys() if not bounds_map.get(k, False)]
+            except:
+                targets = ["CLOSE"] + list(INDICATOR_MAP.keys())
+            logic_params["target"] = st.sidebar.selectbox("Przecięcie z:", targets)
 
             if logic_params["target"] != "CLOSE":
                 logic_params["target_params"] = st.sidebar.text_input(
@@ -187,11 +211,9 @@ def render_creator_sidebar():
                     help="Wpisz parametry wskaźnika docelowego jako listę"
                 )
 
-    st.sidebar.divider()
-
-    if st.sidebar.button("Dodaj Strategie"):
-        if not new_strat_name:
-            st.sidebar.error("Wymagane jest podanie nazwy")
+    if st.sidebar.button("Dodaj sygnał", width="stretch"):
+        if len(st.session_state.temp_signals) >= 5:
+            st.sidebar.error("Możesz dodać maksymalnie 5 sygnałów do jednej strategii")
         else:
             t_params_raw = logic_params.get("target_params", "[]")
             try:
@@ -201,7 +223,7 @@ def render_creator_sidebar():
 
             new_signal_cfg = {
                 "type": selected_ind_key,
-                "params": current_params,  # lista [14]
+                "params": current_params,
                 "logic": logic_type,
                 "logic_params": {
                     **logic_params,
@@ -209,18 +231,73 @@ def render_creator_sidebar():
                 }
             }
 
-            # Wykorzystujemy pobrane wartości new_t_buy i new_t_sell
-            success = st.session_state.user_manager.add_custom_strategy(
-                new_strat_name,
-                [new_signal_cfg],
-                th_buy=t_buy,
-                th_sell=t_sell
-            )
+            st.session_state.temp_signals.append(new_signal_cfg)
+            st.rerun()
 
-            if success:
-                st.sidebar.success(f"Dodano strategię: {new_strat_name}")
-                st.rerun()
+    st.sidebar.divider()
 
+    if len(st.session_state.temp_signals) > 0:
+        if st.sidebar.button("Zapisz Strategię do Bazy"):
+            if not new_strat_name:
+                st.sidebar.error("Wymagane jest podanie nazwy!")
+            else:
+                repo = st.session_state.strategy_repo
+
+                # główny rekord strategii
+                strat_id = repo.add_strategy(
+                    name=new_strat_name,
+                    public=False,
+                    thresholdBuy=float(t_buy),
+                    thresholdSell=float(t_sell)
+                )
+
+                if strat_id:
+                    success_all = True
+
+                    for sig in st.session_state.temp_signals:
+
+                        id_ind = repo.get_indicator_id_by_code(sig["type"])
+                        id_logic = repo.get_logic_id_by_type(sig["logic"])
+
+                        target_id = None
+                        if sig["logic"] == "CROSSOVER":
+                            target = sig["logic_params"].get("target")
+                            if target and target != "CLOSE":
+                                target_id = repo.get_indicator_id_by_code(target)
+
+                        low = sig["logic_params"].get("low")
+                        high = sig["logic_params"].get("high")
+
+                        if id_ind and id_logic:
+                            saved = repo.save_signal_config(
+                                id_strategy=strat_id,
+                                id_indicator=id_ind,
+                                id_logic=id_logic,
+                                threshold_low=low,
+                                threshold_high=high,
+                                target_indicator_id=target_id
+                            )
+                            if not saved:
+                                success_all = False
+                        else:
+                            st.sidebar.error(
+                                f"Nie znaleziono w bazie mapowania dla wskaźnika: {sig['type']} lub logiki: {sig['logic']}")
+                            success_all = False
+
+                    if success_all:
+                        st.sidebar.success(f"Strategia '{new_strat_name}' została pomyślnie zapisana w bazie!")
+                        st.session_state.temp_signals = []
+                        st.rerun()
+                    else:
+                        st.sidebar.error("Zapisano strategię, ale wystąpił błąd przy konfiguracji jej sygnałów.")
+                else:
+                    st.sidebar.error(
+                        "Błąd podczas tworzenia strategii w bazie danych (Być może taka nazwa już istnieje?).")
+
+    if 'success_msg' in st.session_state:
+        st.sidebar.success(st.session_state.success_msg)
+        del st.session_state.success_msg
+        
     return None, 0
 
 def dashboard_sidebar():

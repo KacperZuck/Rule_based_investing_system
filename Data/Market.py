@@ -111,3 +111,13 @@ class MarketRepository():
         except Exception as e:
             print(f"[ERROR] Pobieranie ID instrumentu: {e}")
             return None
+
+    def get_indicators_bounds(self) -> dict:
+        cont = self.db.connect()
+        query = "SELECT code, has_fixed_bounds FROM Code"
+        try:
+            results = cont.cursor().execute(query).fetchall()
+            return {row[0]: bool(row[1]) for row in results}
+        except Exception as e:
+            print(f"[ERROR] Pobieranie bounds: {e}")
+            return {}

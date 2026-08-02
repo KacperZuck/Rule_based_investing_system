@@ -84,6 +84,16 @@ def render_dashbord():
 
     selected_strat, time_speed = dashboard_sidebar()
 
+    # Wykrywanie zmiany strategii, czyszczenie widoku
+    if st.session_state.get('last_selected_strat') != selected_strat:
+        st.session_state.last_selected_strat = selected_strat
+        st.session_state.portfolio.initial_cash = invested_money
+        st.session_state.portfolio.reset()
+        st.session_state.simulation_running = False
+        st.session_state.in_simulation_mode = False
+        st.session_state.skip_simulation = False
+        st.rerun()
+
     def init_simulation_mode(skip=False):
         st.session_state.in_simulation_mode = True
         st.session_state.simulation_running = not skip
@@ -115,6 +125,25 @@ def render_dashbord():
     # --- 4. GŁÓWNA SEKCJA WYKRESÓW I TABEL ---
     if selected_strat:
         st.session_state.user_manager.load_strategy(selected_strat)
+
+        if not st.session_state.simulation_running and not st.session_state.get('skip_simulation', False):
+            st.session_state.portfolio.initial_cash = invested_money
+            st.session_state.portfolio.reset()
+
+            df_res = st.session_state.user_manager.df_strategy_results.get(selected_strat)
+            if df_res is not None and not df_res.empty:
+                df_prices = st.session_state.user_manager.df_data[CANDLESTICK["CLOSE"]]
+
+                # Błyskawiczna symulacja statyczna
+                for idx in df_res.index:
+                    signal = df_res.loc[idx]
+                    # Zabezpieczenie na wypadek braku ceny w danym indeksie
+                    if idx in df_prices.index:
+                        price = float(df_prices.loc[idx])
+                        date_str = idx.strftime('%Y-%m-%d') if hasattr(idx, 'strftime') else str(idx)
+
+                        st.session_state.portfolio.process_signal(signal, price, date_str)
+                        st.session_state.portfolio.update_current_value(date_str, price)
 
         st.subheader("📈 Wykres instrumentu i Sygnały")
         plotter = StrategyPlot(selected_strat, st.session_state.user_manager, show_signals=st.session_state.in_simulation_mode)

@@ -6,8 +6,8 @@ from Indicators.INDICATOR import Indicator
 class BB(Indicator):
     def __init__(self, name, params, columns):
         super().__init__(name, params, columns)
-        self.N = params[0]
-        self.K = params[1]
+        self.N = int(params[0])
+        self.K = float(params[1])
 
     def count(self,df):
 
@@ -19,6 +19,7 @@ class BB(Indicator):
         BB_LOW = BB_MID - (self.K * std_dev)
 
         self.results = pd.DataFrame({
+            self.name: BB_MID,
             f"{self.name}_LOW": BB_LOW,
             f"{self.name}_UP": BB_UP,
             f"{self.name}_MID": BB_MID,
@@ -37,6 +38,7 @@ class BB(Indicator):
         BB_LOW = BB_MID - (self.K * std_dev)
 
         new_row = pd.DataFrame({
+            self.name: [BB_MID],
             f"{self.name}_LOW": [BB_LOW],
             f"{self.name}_UP": [BB_UP],
             f"{self.name}_MID": [BB_MID],

@@ -8,7 +8,7 @@ class Strategy:
         self.threshold_sell = threshold_sell
         self.threshold_buy = threshold_buy
         self.results = pd.Series()
-        self.owned_assets = 0
+        self.last_signal = 0
 
     def run_voting(self, manager_df):
         """Zbiera kolumny sygnałowe wygenerowane przez managera i wylicza wynik końcowy."""
@@ -23,19 +23,32 @@ class Strategy:
 
         buy_sum = (votes == 1).sum(axis=1)
         sell_sum = (votes == -1).sum(axis=1)
-        result = pd.Series(0, index=manager_df.index)
 
+        result = pd.Series(0, index=manager_df.index)
         result[((buy_sum/signals_count) >= self.threshold_buy) & (buy_sum > 0)] = 1
         result[((sell_sum/signals_count) >= self.threshold_sell) & (sell_sum > 0)] = -1
 
-        self.results = result
-        if not result.empty:
-            if result.iloc[-1] == 1:
-                self.buy_assets()
-            elif result.iloc[-1] == -1:
-                self.sell_assets()
+        set = result.replace(0, pd.NA).ffill().fillna(0)
+        impulses = pd.Series(0, index=manager_df.index)
+        impulses[(set == 1) & (set.shift(1) != 1)] = 1
+        impulses[(set == -1) & (set.shift(1) != -1)] = -1
+
+        self.results = impulses
+
+        if not impulses.empty:
+            current_impulse = impulses.iloc[-1]
+
+            if current_impulse != 0 and current_impulse != self.last_signal:
+                if current_impulse == 1:
+                    self.buy_assets()
+                elif current_impulse == -1:
+                    self.sell_assets()
+                    
+                self.last_signal = current_impulse
+
         return self.results
 
+        # TODO __ NIE JEST TO WGL UZYWANE
     def sell_assets(self):
         return
     def buy_assets(self):
