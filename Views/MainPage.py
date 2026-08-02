@@ -40,30 +40,25 @@ def render_dashboard():
             if not user_assets.empty:
                 for _, row in user_assets.iterrows():
                     with st.container(border=True):
-                        # Bezpieczne pobranie ID i nazwy instrumentu
                         asset_id = row.get('id_assets')
                         ticker_val = row.get('ticker', 'Brak')
                         name_val = row.get('name', '')
 
                         st.markdown(f"**{ticker_val}** - {name_val}")
 
-                        # --- NOWE: Przeznaczona kwota ---
                         raw_alloc = row.get('allocatedBalance', 0.0)
                         alloc = 0.0 if pd.isna(raw_alloc) or raw_alloc is None else float(raw_alloc)
                         st.markdown(f"Przeznaczony budżet: **{alloc:.2f} $**")
 
-                        # --- NOWE: Przełącznik Aktywności (Toggle) ---
                         raw_active = row.get('active', 1)
                         is_active = bool(raw_active)
 
-                        # Zmiana stanu przełącznika
                         new_active_status = st.toggle(
                             label="Aktywna" if is_active else "Wyłączona",
                             value=is_active,
                             key=f"toggle_asset_{asset_id}"
                         )
 
-                        # Jeśli użytkownik kliknął przełącznik, aktualizujemy bazę
                         if new_active_status != is_active:
                             success = st.session_state.asset_repo.toggle_asset_status(asset_id, new_active_status)
                             if success:
@@ -81,6 +76,16 @@ def render_dashboard():
                         managed_by = row.get('managed_by')
                         if pd.notna(managed_by) and managed_by:
                             st.caption(f"Zarządzane przez: **{managed_by}**")
+
+                        ticker = row.get('ticker', 'UNKNOWN')
+                        current_price = row.get('averagePrice', 0.0) #TODO __ NARAZIE TAK, DOCELOWO AKUALNA CENA
+
+                        if st.button(f"Sprzedaj po {current_price:.2f} $", key=f"sell_btn_{ticker}_{_}_{row}"):
+                            #TODO
+                            # Wywołanie logiki sprzedaży w  PortfolioManagerze
+                            # st.session_state.portfolio.close_position(ticker, current_price)
+                            st.toast(f"Pomyślnie sprzedano {ticker} po cenie {current_price}$!", icon="✅")
+                            st.rerun()
             else:
                 st.info("Brak aktywnych pozycji w portfelu.")
         with asset_tab[1]:
