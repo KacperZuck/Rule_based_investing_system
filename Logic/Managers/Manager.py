@@ -1,5 +1,4 @@
-import os
-import yaml
+
 from Logic.Static.maps import get_source_cols
 from Logic.Static.indicator_map import INDICATOR_MAP
 from Logic.Managers.Strategy import Strategy
