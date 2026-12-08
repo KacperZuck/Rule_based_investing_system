@@ -1,17 +1,7 @@
 
 import streamlit as st
 import pandas as pd
-import time
 from Views.DataUploadView import render_data_upload_panel
-
-from IPython.core.magics import display
-
-from Reposietories.Database import Database
-from Reposietories.Market import MarketRepository
-from Reposietories.User import UserRepository
-from Reposietories.Assets import AssetsRepository
-from Reposietories.Strategies import StrategiesRepository
-from Logic.Managers.UserManager import UserManager
 
 
 def render_dashboard():
