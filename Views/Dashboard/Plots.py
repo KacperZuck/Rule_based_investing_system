@@ -35,6 +35,9 @@ class StrategyPlot:
             if ind_name not in df_data.columns:
                 continue
 
+            if not config.get('enabled', True):
+                continue
+
             has_fixed = bounds_map.get(base_type, False)
 
             if has_fixed:
@@ -80,24 +83,22 @@ class StrategyPlot:
             row_heights=row_heights
         )
 
-        # ---------------- 1. GŁÓWNY WYKRES (RZĄD 1) ----------------
+        # głowny
         if CANDLESTICK["CLOSE"] in df_data.columns:
             fig.add_trace(go.Candlestick(
                 x=x_dates, open=df_data[CANDLESTICK["OPEN"]], high=df_data[CANDLESTICK["HIGH"]],
                 low=df_data[CANDLESTICK["LOW"]], close=df_data[CANDLESTICK["CLOSE"]], name="Cena"
             ), row=1, col=1)
 
-        # Nakładanie SMA, EMA na cenę
         for idx, o_name in enumerate(overlays):
             c = colors[idx % len(colors)]
             fig.add_trace(go.Scatter(x=x_dates, y=df_data[o_name], name=o_name, line=dict(color=c, width=1.5)), row=1,
                           col=1)
 
-        # Nakładanie sygnałów KUP/SPRZEDAJ
         if self.show_signals:
             self._render_signals(fig, df_data, df_res, y_axis_data=None, row=1, col=1)
 
-        # ---------------- 2. PODWYKRESY (RZĘDY 2+) ----------------
+        # threshold
         for i, sub_conf in enumerate(subplots_configs):
             curr_row = i + 2
             ind_name = sub_conf['name']

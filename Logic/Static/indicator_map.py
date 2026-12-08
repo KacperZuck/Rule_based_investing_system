@@ -1,25 +1,25 @@
 from pygments.styles import default
-from Indicators.SMA import SMA
-from Indicators.EMA import EMA
-from Indicators.RSI import RSI
-from Indicators.BB import BB
-from Indicators.MFI import MFI
-from Indicators.TRIX import TRIX
-from Indicators.BOP import BOP
-from Indicators.ATR import ATR
-from Indicators.ADX import ADX
-from Indicators.ROC import ROC
-from Indicators.ULT import ULT
-from Indicators.STOCH import STOCH
-from Indicators.William_pR import William_pR
-from Indicators.MACD import MACD
+from Logic.Indicators.SMA import SMA
+from Logic.Indicators.EMA import EMA
+from Logic.Indicators.RSI import RSI
+from Logic.Indicators.BB import BB
+from Logic.Indicators.MFI import MFI
+from Logic.Indicators.TRIX import TRIX
+from Logic.Indicators.BOP import BOP
+from Logic.Indicators.ATR import ATR
+from Logic.Indicators.ADX import ADX
+from Logic.Indicators.ROC import ROC
+from Logic.Indicators.ULT import ULT
+from Logic.Indicators.STOCH import STOCH
+from Logic.Indicators.William_pR import William_pR
+from Logic.Indicators.MACD import MACD
 
 INDICATOR_MAP = {
     "SMA": {
         "class": SMA,
         "display_name": "Simple Moving Average",
         "params": {
-            "N":{"type": "int", "min": 2, "max": 200, "default": 12}
+            "N":{"type": "int", "min": 2, "max": 201, "default": 12}
         },
         "logic": ["CROSSOVER"]
     },
@@ -27,7 +27,7 @@ INDICATOR_MAP = {
         "class": EMA,
         "display_name": "Exponential Moving Average",
         "params": {
-            "N": {"type": "int", "min": 2, "max": 200, "default": 14}
+            "N": {"type": "int", "min": 2, "max": 201, "default": 14}
         },
         "logic": ["CROSSOVER"]
     },
@@ -35,7 +35,7 @@ INDICATOR_MAP = {
         "class": RSI,
         "display_name": "Relative Strength Index",
         "params": {
-            "N": {"type": "int", "min": 2, "max": 200, "default": 14}
+            "N": {"type": "int", "min": 0, "max": 100, "default": 14}
         },
         "logic": ["THRESHOLD"]
     },
@@ -47,7 +47,7 @@ INDICATOR_MAP = {
             "slow_ema": {"type": "int", "min": 2, "max": 100, "default": 26},
             "signal": {"type": "int", "min": 2, "max": 50, "default": 9}
         },
-        "logic": ["CROSSOVER"]
+        "logic": ["THRESHOLD"]
     },
     "ADX": {
         "class": ADX,
@@ -56,7 +56,7 @@ INDICATOR_MAP = {
             "N": {"type": "int", "min": 2, "max": 100, "default": 14}
         },
         "source": "OHLC",
-        "logic": ["CROSSOVER"]
+        "logic": ["THRESHOLD"]
     },
     "STOCH": {
         "class": STOCH,

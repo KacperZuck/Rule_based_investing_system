@@ -1,55 +1,52 @@
+import copy
 import pandas as pd
+
 
 class Strategy:
     def __init__(self, name, signal_configs, threshold_buy=1.0, threshold_sell=1.0):
-
         self.name = name
-        self.signal_configs = signal_configs
-        self.threshold_sell = threshold_sell
-        self.threshold_buy = threshold_buy
-        self.results = pd.Series()
-        self.last_signal = 0
+        self.signal_configs = []
+
+        for cfg in signal_configs:
+            c_copy = copy.deepcopy(cfg)
+            c_copy.setdefault('enabled', True)
+            self.signal_configs.append(c_copy)
+
+        self.threshold_sell = float(threshold_sell) if threshold_sell is not None else 0.5
+        self.threshold_buy = float(threshold_buy) if threshold_buy is not None else 0.5
+        self.results = pd.Series(dtype=int)
 
     def run_voting(self, manager_df):
-        """Zbiera kolumny sygnałowe wygenerowane przez managera i wylicza wynik końcowy."""
-        sig_cols = [f"{conf['type']}{conf['params']}_signal" for conf in self.signal_configs]
 
+        active_configs = [conf for conf in self.signal_configs if conf.get('enabled', True)]
+        if not active_configs or manager_df.empty:
+            self.results = pd.Series(0, index=manager_df.index)
+            return self.results
+
+        sig_cols = [f"{conf['type']}{conf['params']}_signal" for conf in active_configs]
         existing_cols = [col for col in sig_cols if col in manager_df.columns]
         if not existing_cols:
-            return pd.Series(0, index=manager_df.index)
+            self.results = pd.Series(0, index=manager_df.index)
+            return self.results
 
-        signals_count = len(sig_cols)
+        signals_count = len(active_configs)
         votes = manager_df[existing_cols]
 
         buy_sum = (votes == 1).sum(axis=1)
         sell_sum = (votes == -1).sum(axis=1)
 
-        result = pd.Series(0, index=manager_df.index)
-        result[((buy_sum/signals_count) >= self.threshold_buy) & (buy_sum > 0)] = 1
-        result[((sell_sum/signals_count) >= self.threshold_sell) & (sell_sum > 0)] = -1
+        cond_buy = ((buy_sum / signals_count) >= self.threshold_buy) & (buy_sum > 0)
+        cond_sell = ((sell_sum / signals_count) >= self.threshold_sell) & (sell_sum > 0)
+        is_tie = cond_buy & cond_sell
 
-        set = result.replace(0, pd.NA).ffill().fillna(0)
+        result = pd.Series(0, index=manager_df.index)
+        result[cond_buy & ~is_tie] = 1
+        result[cond_sell & ~is_tie] = -1
+        set_state = result.replace(0, pd.NA).ffill().fillna(0)
+
         impulses = pd.Series(0, index=manager_df.index)
-        impulses[(set == 1) & (set.shift(1) != 1)] = 1
-        impulses[(set == -1) & (set.shift(1) != -1)] = -1
+        impulses[(set_state == 1) & (set_state.shift(1) != 1)] = 1
+        impulses[(set_state == -1) & (set_state.shift(1) != -1)] = -1
 
         self.results = impulses
-
-        if not impulses.empty:
-            current_impulse = impulses.iloc[-1]
-
-            if current_impulse != 0 and current_impulse != self.last_signal:
-                if current_impulse == 1:
-                    self.buy_assets()
-                elif current_impulse == -1:
-                    self.sell_assets()
-                    
-                self.last_signal = current_impulse
-
         return self.results
-
-        # TODO __ NIE JEST TO WGL UZYWANE
-    def sell_assets(self):
-        return
-    def buy_assets(self):
-        return

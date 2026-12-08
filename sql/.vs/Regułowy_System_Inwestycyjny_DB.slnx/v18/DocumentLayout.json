@@ -1,0 +1,148 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\ImportNOV.sql||{B5A506EB-11BE-4782-9A18-21265C2CA0B4}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:ImportNOV.sql||{B5A506EB-11BE-4782-9A18-21265C2CA0B4}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\ImportNDAQ.sql||{B5A506EB-11BE-4782-9A18-21265C2CA0B4}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:ImportNDAQ.sql||{B5A506EB-11BE-4782-9A18-21265C2CA0B4}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\ImportMSFT.sql||{B5A506EB-11BE-4782-9A18-21265C2CA0B4}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:ImportMSFT.sql||{B5A506EB-11BE-4782-9A18-21265C2CA0B4}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\INIT.sql||{B5A506EB-11BE-4782-9A18-21265C2CA0B4}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:INIT.sql||{B5A506EB-11BE-4782-9A18-21265C2CA0B4}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\User_Strategys.sql||{B5A506EB-11BE-4782-9A18-21265C2CA0B4}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:User_Strategys.sql||{B5A506EB-11BE-4782-9A18-21265C2CA0B4}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\InsertStatic.sql||{B5A506EB-11BE-4782-9A18-21265C2CA0B4}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:InsertStatic.sql||{B5A506EB-11BE-4782-9A18-21265C2CA0B4}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\CreateTables.sql||{B5A506EB-11BE-4782-9A18-21265C2CA0B4}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:CreateTables.sql||{B5A506EB-11BE-4782-9A18-21265C2CA0B4}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\DropAllTables.sql||{B5A506EB-11BE-4782-9A18-21265C2CA0B4}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:DropAllTables.sql||{B5A506EB-11BE-4782-9A18-21265C2CA0B4}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 3,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "User_Strategys.sql - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (83))",
+              "DocumentMoniker": "C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\User_Strategys.sql",
+              "RelativeDocumentMoniker": "User_Strategys.sql",
+              "ToolTip": "C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\User_Strategys.sql - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (83))",
+              "RelativeToolTip": "User_Strategys.sql - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (83))",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000826|",
+              "WhenOpened": "2026-11-04T10:45:54.522Z",
+              "EditorCaption": " - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (83))"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "InsertStatic.sql - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (82))",
+              "DocumentMoniker": "C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\InsertStatic.sql",
+              "RelativeDocumentMoniker": "InsertStatic.sql",
+              "ToolTip": "C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\InsertStatic.sql - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (82))",
+              "RelativeToolTip": "InsertStatic.sql - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (82))",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000826|",
+              "WhenOpened": "2026-11-04T10:45:53.567Z",
+              "EditorCaption": " - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (82))"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "INIT.sql - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (81))",
+              "DocumentMoniker": "C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\INIT.sql",
+              "RelativeDocumentMoniker": "INIT.sql",
+              "ToolTip": "C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\INIT.sql - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (81))",
+              "RelativeToolTip": "INIT.sql - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (81))",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000826|",
+              "WhenOpened": "2026-11-04T10:45:52.908Z",
+              "EditorCaption": " - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (81))"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "ImportNOV.sql - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (80))",
+              "DocumentMoniker": "C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\ImportNOV.sql",
+              "RelativeDocumentMoniker": "ImportNOV.sql",
+              "ToolTip": "C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\ImportNOV.sql - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (80))",
+              "RelativeToolTip": "ImportNOV.sql - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (80))",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000826|",
+              "WhenOpened": "2026-11-04T10:45:52.248Z",
+              "EditorCaption": " - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (80))"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "ImportNDAQ.sql - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (79))",
+              "DocumentMoniker": "C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\ImportNDAQ.sql",
+              "RelativeDocumentMoniker": "ImportNDAQ.sql",
+              "ToolTip": "C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\ImportNDAQ.sql - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (79))",
+              "RelativeToolTip": "ImportNDAQ.sql - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (79))",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000826|",
+              "WhenOpened": "2026-11-04T10:45:51.682Z",
+              "EditorCaption": " - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (79))"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "ImportMSFT.sql - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (78))",
+              "DocumentMoniker": "C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\ImportMSFT.sql",
+              "RelativeDocumentMoniker": "ImportMSFT.sql",
+              "ToolTip": "C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\ImportMSFT.sql - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (78))",
+              "RelativeToolTip": "ImportMSFT.sql - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (78))",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000826|",
+              "WhenOpened": "2026-11-04T10:45:51.007Z",
+              "EditorCaption": " - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (78))"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
+              "Title": "DropAllTables.sql - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (77))",
+              "DocumentMoniker": "C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\DropAllTables.sql",
+              "RelativeDocumentMoniker": "DropAllTables.sql",
+              "ToolTip": "C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\DropAllTables.sql - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (77))",
+              "RelativeToolTip": "DropAllTables.sql - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (77))",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000826|",
+              "WhenOpened": "2026-11-04T10:45:49.744Z",
+              "EditorCaption": " - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (77))"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "CreateTables.sql - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (74))",
+              "DocumentMoniker": "C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\CreateTables.sql",
+              "RelativeDocumentMoniker": "CreateTables.sql",
+              "ToolTip": "C:\\Users\\zucek\\PycharmProjects\\Inzynierka\\Regu\u0142owy_System_Inwestycyjny_DB\\CreateTables.sql - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (74))",
+              "RelativeToolTip": "CreateTables.sql - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (74))",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000826|",
+              "WhenOpened": "2026-11-04T10:45:48.26Z",
+              "EditorCaption": " - localhost\\SQLEXPRESS.Regulowy_System_Inwestycyjny (DELTA\\zucek (74))"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,9 +1,6 @@
-import os
 
 import pandas as pd
-import yaml
 import logging
-import streamlit as st
 from Logic.Managers.Manager import Manager
 
 
@@ -41,30 +38,25 @@ class UserManager(Manager):
             signal_configs_list = []
 
             for _, sig_row in strat_signals.iterrows():
-                # 1. Odzyskiwanie nazwy logiki ("THRESHOLD", "CROSSOVER" itp.)
                 logic_row = df_logic[df_logic['id_logic'] == sig_row['id_logic']]
                 logic_type = logic_row.iloc[0]['type'] if not logic_row.empty else None
 
-                # 2. Odzyskiwanie danych Wskaźnika Głównego
                 ind_row = df_ind[df_ind['id_indicator'] == sig_row['id_indicator']]
                 ind_type = ind_row.iloc[0]['code'] if not ind_row.empty else None
                 ind_source = ind_row.iloc[0]['source_type'] if not ind_row.empty else "CLOSE"
 
-                # 3. Odzyskiwanie Parametrów Wskaźnika Głównego
                 params_df = df_param[df_param['id_indicator'] == sig_row['id_indicator']]
                 params_list = params_df.sort_values('id_parameter')['value'].tolist()
 
                 logging.info(f"params_df{params_df}")
                 logging.info(f"params{params_list}")
 
-                # 4. Parametry Logiki (thresholds)
                 logic_params = {}
                 if pd.notna(sig_row['thresholdLow']):
                     logic_params['low'] = sig_row['thresholdLow']
                 if pd.notna(sig_row['thresholdHigh']):
                     logic_params['high'] = sig_row['thresholdHigh']
 
-                # 5. Odzyskiwanie Wskaźnika Celu (jeśli występuje targetIdicatorId)
                 if pd.notna(sig_row['targetIndicatorId']):
                     t_ind_id = sig_row['targetIndicatorId']
                     t_ind_row = df_ind[df_ind['id_indicator'] == t_ind_id]
@@ -74,7 +66,6 @@ class UserManager(Manager):
                         t_params_df = df_param[df_param['id_indicator'] == t_ind_id]
                         logic_params['target_params'] = t_params_df.sort_values('id_parameter')['value'].tolist()
 
-                # Składamy docelowy słownik sygnału
                 signal_cfg = {
                     "type": ind_type,
                     "params": params_list,
@@ -94,7 +85,6 @@ class UserManager(Manager):
         print(f"Pomyślnie zbudowano {len(self.strategies)} strategii")
 
 
-    #TODO __ USTAWIC GLOBALNE ST oraz zamienic metode na transakcyjna
     def save_strategy_to_db(self, user_id, strategy_name,origin_name, id_instrument, user_repo, asset_repo, strategy_repo,
                             quantity, avaregePrice, relocated_money=100.0, threshold_buy=1.0, threshold_sell=1.0):
         """Waliduje środki i używa repozytoriów do zapisu nowej prywatnej strategii."""
@@ -130,9 +120,7 @@ class UserManager(Manager):
                 st.error("Błąd bazy: Nie udało się zapisać głównej strategii.")
                 return False
 
-            # 3. Zapis powiązanych konfiguracji sygnałów w pełni oparty o metody repozytorium
             for cfg in strat_config.signal_configs:
-                # Wykorzystujemy nowe metody, unikając czystego SQL w menedżerze
                 main_ind_id = strategy_repo.get_indicator_id_by_code(cfg['type'])
                 logic_id = strategy_repo.get_logic_id_by_type(cfg['logic'])
 

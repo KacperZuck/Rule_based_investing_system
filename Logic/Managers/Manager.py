@@ -14,6 +14,10 @@ class Manager():
         self.df_signals = pd.DataFrame()
         self.df_strategy_results = pd.DataFrame()
 
+        self._full_df_data = pd.DataFrame()
+        self._full_df_signals = pd.DataFrame()
+        self._full_df_strategy_results = pd.DataFrame()
+
     def get_or_create_indicator(self, type, params, columns="CLOSE"):
         if not isinstance(params, list):
             params = [params]
@@ -21,13 +25,10 @@ class Manager():
 
         if unique_name not in self.indicators:
             indicator_meta = INDICATOR_MAP.get(type)
-
             if not indicator_meta:
-                raise ValueError(f"Wskaznik {type} nie istnieje w INDICATOR_MAP. "
-                                 f"Dostępne klucze: {list(INDICATOR_MAP.keys())}")
+                raise ValueError(f"Wskaznik {type} nie istnieje w INDICATOR_MAP.")
 
             i_class = indicator_meta.get('class')
-
             if not i_class:
                 raise TypeError(f"Błąd konfiguracji: {type} nie ma przypisanej klasy w mapie.")
 
@@ -36,13 +37,12 @@ class Manager():
 
         return self.indicators[unique_name]
 
-    def get_calculated_indicator(self, indicator_name):
+    def get_calculated_indicator(self, indicator_name, force=False):
         indicator = self.indicators.get(indicator_name)
         if not indicator:
             return None
 
-        if indicator.results is None or indicator.results.empty:
-            print(f"Obliczanie wskaźnika na pełnych danych: {indicator_name}")
+        if force or indicator.results is None or indicator.results.empty or len(indicator.results) != len(self.df_data):
             new_data = indicator.count(self.df_data)
             if isinstance(new_data, pd.Series):
                 new_data.name = indicator_name
@@ -52,7 +52,11 @@ class Manager():
 
             indicator.results = new_data
 
-            if indicator_name in self.df_data.columns:
+            if isinstance(new_data, pd.DataFrame):
+                cols_to_drop = [c for c in new_data.columns if c in self.df_data.columns]
+                if cols_to_drop:
+                    self.df_data = self.df_data.drop(columns=cols_to_drop)
+            elif indicator_name in self.df_data.columns:
                 self.df_data = self.df_data.drop(columns=[indicator_name])
 
             self.df_data = pd.concat([self.df_data, new_data], axis=1)
@@ -62,50 +66,72 @@ class Manager():
         for cfg in signal_configs:
             self.get_or_create_indicator(cfg['type'], cfg['params'])
 
-            if cfg['logic'] == "CROSSOVER":
-                target = cfg['logic_params'].get('target')
+            if cfg.get('logic') == "CROSSOVER":
+                target = cfg.get('logic_params', {}).get('target')
                 if target in INDICATOR_MAP:
-                    t_params = cfg['logic_params'].get('target_params', [])
+                    t_params = cfg.get('logic_params', {}).get('target_params', [])
                     self.get_or_create_indicator(target, t_params)
 
         new_strategy = Strategy(name, signal_configs, th_buy, th_sell)
         self.strategies[name] = new_strategy
-
         self.df_strategy_results[name] = 0
         return True
 
-    def calculate(self, df):
-        self.df_data = df.copy()
+    def upsert_memory_strategy(self, name, signal_configs, th_buy, th_sell):
+        """Dodaje lub aktualizuje strategię tymczasową w pamięci RAM (tryb Tworzenie) i wymusza przeliczenie."""
+        self.add_custom_strategy(name, signal_configs, th_buy, th_sell)
+        if name in self._full_df_strategy_results.columns:
+            self._full_df_strategy_results = self._full_df_strategy_results.drop(columns=[name])
+        if name in self.df_strategy_results.columns:
+            self.df_strategy_results[name] = 0
 
-    def load_strategy(self, strategy_name):
-
+    def recalculate_strategy_voting(self, strategy_name):
+        """
+        Błyskawicznie przelicza samo głosowanie strategii po odznaczeniu/zaznaczeniu wskaźnika
+        lub zmianie progów Threshold Buy/Sell (bez ponownego liczenia wskaźników!).
+        """
         strategy = self.strategies.get(strategy_name)
         if not strategy:
             return
 
-        if strategy.name in self.df_strategy_results.columns and not (
+        if not self._full_df_signals.empty:
+            full_votes = strategy.run_voting(self._full_df_signals)
+            self._full_df_strategy_results[strategy_name] = full_votes
+            current_len = len(self.df_data)
+            self.df_strategy_results[strategy_name] = full_votes.iloc[:current_len]
+        elif not self.df_signals.empty:
+            self.df_strategy_results[strategy_name] = strategy.run_voting(self.df_signals)
+
+    def calculate(self, df):
+        self.df_data = df.copy()
+        self._full_df_data = pd.DataFrame()
+        self._full_df_signals = pd.DataFrame()
+        self._full_df_strategy_results = pd.DataFrame()
+
+    def load_strategy(self, strategy_name, force=False):
+        strategy = self.strategies.get(strategy_name)
+        if not strategy:
+            return
+
+        if not force and strategy.name in self.df_strategy_results.columns and not (
                 self.df_strategy_results[strategy.name] == 0).all():
             return
 
-        print(f"Leniwe wyliczanie sygnałów dla strategii: {strategy.name}")
-
-        if self.df_signals.empty:
+        if self.df_signals.empty or len(self.df_signals) != len(self.df_data):
             self.df_signals = pd.DataFrame(index=self.df_data.index)
-        if self.df_strategy_results.empty:
+        if self.df_strategy_results.empty or len(self.df_strategy_results) != len(self.df_data):
             self.df_strategy_results = pd.DataFrame(index=self.df_data.index)
 
         for config in strategy.signal_configs:
             i_name = f"{config['type']}{config['params']}"
-            i = self.get_calculated_indicator(i_name)
+            i = self.get_calculated_indicator(i_name, force=force)
 
-            # --- POPRAWKA 1: Leniwe ładowanie wskaźnika docelowego (target) ---
             if config.get('logic') == "CROSSOVER":
-                target = config['logic_params'].get('target')
+                target = config.get('logic_params', {}).get('target')
                 if target in INDICATOR_MAP:
-                    t_params = config['logic_params'].get('target_params', [])
+                    t_params = config.get('logic_params', {}).get('target_params', [])
                     t_name = f"{target}{t_params}"
-                    self.get_calculated_indicator(t_name)
-            # ------------------------------------------------------------------
+                    self.get_calculated_indicator(t_name, force=force)
 
             if i is not None:
                 i.add_signal(config['logic'], config['logic_params'], self.df_data)
@@ -120,67 +146,52 @@ class Manager():
 
         self.df_strategy_results[strategy.name] = strategy.run_voting(self.df_signals)
 
-    def calculate_new_candle(self, df):
-        # 1. Wyciągamy aktualną datę nowej świecy
+    def ensure_precalculated(self, full_df: pd.DataFrame, strategy_name: str):
+        """Wywoływane na starcie. Wektorowo przelicza cały okres i buforuje w pamięci RAM."""
+        needs_recalc = (
+            self._full_df_data.empty
+            or len(self._full_df_data) != len(full_df)
+            or strategy_name not in self._full_df_strategy_results.columns
+        )
+
+        if needs_recalc:
+            current_len = len(self.df_data) if not self.df_data.empty else len(full_df)
+
+            self.df_data = full_df.copy()
+            self.load_strategy(strategy_name, force=True)
+
+            self._full_df_data = self.df_data.copy()
+            self._full_df_signals = self.df_signals.copy()
+            self._full_df_strategy_results = self.df_strategy_results.copy()
+
+            for ind in self.indicators.values():
+                if ind.results is not None:
+                    ind._full_results = ind.results.copy()
+
+            self.set_simulation_slice(current_len)
+
+    def set_simulation_slice(self, end_idx: int):
+        """Błyskawicznie ustawia wycinek widocznych danych do kroku end_idx (O(1))."""
+        if self._full_df_data.empty:
+            return
+
+        self.df_data = self._full_df_data.iloc[:end_idx]
+        self.df_signals = self._full_df_signals.iloc[:end_idx]
+        self.df_strategy_results = self._full_df_strategy_results.iloc[:end_idx]
+
+        for ind in self.indicators.values():
+            if hasattr(ind, '_full_results') and ind._full_results is not None:
+                ind.results = ind._full_results.iloc[:end_idx]
+
+    def calculate_new_candle(self, df, strategy_name=None):
+        """Metoda zachowana dla wstecznej kompatybilności, obsługiwana przez slice."""
         current_date = df.index[0]
+        if current_date in self._full_df_data.index:
+            idx = self._full_df_data.index.get_loc(current_date)
+            self.set_simulation_slice(idx + 1)
 
-        # 2. Bezpiecznie dopisujemy surowe dane (OHLCV) z nowej świeczki do głównej ramki
-        for col in df.columns:
-            self.df_data.at[current_date, col] = df.at[current_date, col]
+        strat_to_check = strategy_name if strategy_name else (list(self.strategies.keys())[0] if self.strategies else None)
 
-        # 3. KRYTYCZNA POPRAWKA: Przeliczamy wskaźniki na zaktualizowanej PEŁNEJ historii.
-        for name, indicator in self.indicators.items():
-            new_data = indicator.count(self.df_data)
-
-            indicator.results = new_data
-
-            if isinstance(new_data, pd.Series):
-                new_data.name = name
-                self.df_data.at[current_date, name] = new_data.iloc[-1]
-
-            elif isinstance(new_data, pd.DataFrame):
-                if len(new_data.columns) == 1:
-                    new_data.columns = [name]
-
-                for col in new_data.columns:
-                    self.df_data.at[current_date, col] = new_data[col].iloc[-1]
-            else:
-                self.df_data.at[current_date, name] = new_data
-
-        new_signals = pd.DataFrame(index=[current_date])
-
-        for strat_name, strategy in self.strategies.items():
-            if strat_name in self.df_strategy_results.columns:
-                for config in strategy.signal_configs:
-                    i_name = f"{config['type']}{config['params']}"
-                    i = self.indicators.get(i_name)
-
-                    if i and i.results is not None and not i.results.empty:
-                        sig_update = i.update_signal(config['logic'], config['logic_params'], self.df_data)
-                        sig_col_name = f"{i_name}_signal"
-
-                        if isinstance(sig_update, pd.Series):
-                            new_signals.at[current_date, sig_col_name] = sig_update.iloc[-1]
-                        elif isinstance(sig_update, pd.DataFrame):
-                            new_signals.at[current_date, sig_col_name] = sig_update.iloc[-1, 0]
-
-        if not new_signals.empty:
-            if self.df_signals.empty:
-                self.df_signals = new_signals
-            else:
-                self.df_signals.loc[current_date] = new_signals.iloc[0]
-
-        # --- GŁOSOWANIE STRATEGII ---
-        new_vote = pd.DataFrame(index=[current_date])
-        for strat_name, strategy in self.strategies.items():
-            if strat_name in self.df_strategy_results.columns:
-                vote_result = strategy.run_voting(self.df_signals)
-                new_vote[strategy.name] = vote_result.iloc[-1]
-
-        if not new_vote.empty:
-            if self.df_strategy_results.empty:
-                self.df_strategy_results = new_vote
-            else:
-                self.df_strategy_results.loc[current_date] = new_vote.iloc[0]
-
-        return new_vote
+        if strat_to_check and not self.df_strategy_results.empty and strat_to_check in self.df_strategy_results.columns:
+            return self.df_strategy_results.loc[[current_date]]
+        return pd.DataFrame()
