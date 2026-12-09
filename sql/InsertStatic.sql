@@ -143,11 +143,6 @@ INSERT INTO IndicatorParameter (id_indicator, [name], [type], [value])
 VALUES (16, 'N', 'int', 200);
 
 
-INSERT INTO IndicatorParameter (id_indicator, [name], [type], [value])
-VALUES 
-(17, 'N', 'int', 20),
-(17, 'K', 'float', 1.5);
-
 PRINT 'Wszystkie wska�niki (1-14) wraz z ich parametrami zosta�y za�adowane statycznie!';
 
 SELECT TOP (10) [type] FROM UserType;

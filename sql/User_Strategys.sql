@@ -66,13 +66,13 @@ VALUES ('Bollinger Breakout', 1, 1.0, 1.0);
 INSERT INTO SignalConfig (id_strategy, id_indicator, id_logic, thresholdLow, thresholdHigh, targetIndicatorId) 
 VALUES 
 -- 1. Bollinger Bands (id=14) - Przeci�cie z cen� (CROSSOVER, target = NULL oznacza cen�) -- CZY NA PEWNO ??
-(6, 17, 2, NULL, NULL, NULL),
+(6, 14, 2, NULL, NULL, NULL),
 
 -- 2. ADX (id=5) - Filtr si�y trendu. ADX > 25 oznacza, �e rynek faktycznie jest w silnym trendzie, a nie konsolidacji - THRESHOLD (1)
 (6, 5, 1, 20.0, 30.0, NULL),
 
 -- 3. RSI (id=3) - Potwierdzenie kierunku (przewaga kupuj�cych, RSI > 50) - THRESHOLD (1)
-(6, 3, 1, 35.0, 60.0, NULL)
+(6, 3, 1, 30.0, 70.0, NULL)
 
 -- 4. MACD (id=4) - Zgodno�� z Momentum (powy�ej zera) - THRESHOLD (1)
 --(6, 4, 1, 0.0, 0.0, NULL)

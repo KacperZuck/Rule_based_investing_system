@@ -18,10 +18,10 @@ class MACD(Indicator):
         ema_slow = close.ewm(span=self.slow_ema, adjust=False).mean()
         macd_line = ema_fast - ema_slow
         signal_line = macd_line.ewm(span=self.signal, adjust=False).mean()
+        macd = macd_line - signal_line
 
         self.results = pd.DataFrame({
-            self.name: macd_line,
-            f"{self.name}_SLINE": signal_line,
+            self.name: macd,
         }, index=df.index)
 
         self.buffer = close
@@ -35,13 +35,13 @@ class MACD(Indicator):
         ema_slow = history.ewm(span=self.slow_ema, adjust=False).mean()
         macd_line = ema_fast - ema_slow
         signal_line = macd_line.ewm(span=self.signal, adjust=False).mean()
+        macd = macd_line - signal_line
 
         new_row = pd.DataFrame({
-            self.name: [macd_line.iloc[-1]],
-            f"{self.name}_SLINE": [signal_line.iloc[-1]],
+            self.name: [macd.iloc[-1]]
         }, index=new_data.index)
 
-        self.results = pd.concat([self.results, new_row])
+        self.results = pd.concat([self.results, new_row]) if self.results is not None else new_row
         self.buffer = history
         return new_row
 
