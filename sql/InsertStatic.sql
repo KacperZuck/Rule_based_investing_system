@@ -1,13 +1,13 @@
--- Typy uøytkownikÛw
+-- Typy uÔøΩytkownikÔøΩw
 INSERT INTO UserType ([type]) VALUES ('BASIC'), ('ADMIN');
 
--- Instrumenty gie≥dowe
+-- Instrumenty gieÔøΩdowe
 INSERT INTO Instrument (ticker, [name]) VALUES 
-('NDAQ', 'Nasdaq 100'),
-('MSFT', 'Microsoft Corp'),
-('NOV', 'Novo Nordisk');
+('QQQ', 'Invesco QQQ Trust (NASDAQ-100 ETF)'),
+('MSFT', 'Microsoft Corp.'),
+('NVO', 'Novo Nordisk A/S (ADR)');
 
--- Interwa≥y czasowe
+-- InterwaÔøΩy czasowe
 /*
 INSERT INTO TimeFrame ([name], code) VALUES 
 ('1 Minute', '1m'),
@@ -21,13 +21,13 @@ INSERT INTO TimeFrame ([name], code) VALUES
 ('1 Year', '1y');
 */
 
--- Typy logiki generowania sygna≥Ûw
+-- Typy logiki generowania sygnaÔøΩÔøΩw
 INSERT INTO Logic ([type]) VALUES ('THRESHOLD'), ('CROSSOVER'), ('POSITION');
 
--- èrÛd≥a danych dla wskaünikÛw
+-- ÔøΩrÔøΩdÔøΩa danych dla wskaÔøΩnikÔøΩw
 INSERT INTO Source ([type]) VALUES ('CLOSE'), ('HIGH'), ('HLC'), ('OHLC'), ('ALL');
 
--- Kody/Klasy wskaünikÛw (mapowanie na skrypty Pythona)
+-- Kody/Klasy wskaÔøΩnikÔøΩw (mapowanie na skrypty Pythona)
 INSERT INTO Code (code, [name], has_fixed_bounds, [min], [max]) VALUES 
 ('SMA', 'Simple Moving Average', 0, NULL, NULL), 
 ('EMA', 'Exponential Moving Average', 0, NULL, NULL), 
@@ -65,7 +65,7 @@ INSERT INTO Indicator (id_source, id_code) VALUES
 (1, 14); -- BB  1.5x 
 
 -- ============================================================================
--- £ADOWANIE TABELI: IndicatorParameter (Parametry ze s≥ownika)
+-- ÔøΩADOWANIE TABELI: IndicatorParameter (Parametry ze sÔøΩownika)
 -- ============================================================================
 
 -- 1. SMA (N)
@@ -98,19 +98,19 @@ VALUES
 (6, 'D', 'int', 3),
 (6, 'smooth', 'int', 3);
 
--- 7. ATR (Brak parametrÛw w Twojej mapie - zostawiamy puste lub domyúlny okres 14)
+-- 7. ATR (Brak parametrÔøΩw w Twojej mapie - zostawiamy puste lub domyÔøΩlny okres 14)
 INSERT INTO IndicatorParameter (id_indicator, [name], [type], [value])
 VALUES (7, 'N', 'int', 14);
 
--- 8. ROC (Brak parametrÛw w Twojej mapie - domyúlny okres 10 z definicji YAML)
+-- 8. ROC (Brak parametrÔøΩw w Twojej mapie - domyÔøΩlny okres 10 z definicji YAML)
 INSERT INTO IndicatorParameter (id_indicator, [name], [type], [value])
 VALUES (8, 'N', 'int', 10);
 
--- 9. William_pR (Domyúlny okres 14)
+-- 9. William_pR (DomyÔøΩlny okres 14)
 INSERT INTO IndicatorParameter (id_indicator, [name], [type], [value])
 VALUES (9, 'N', 'int', 14);
 
--- 10. ULT (p1, p2, p3 - z Twoich poprzednich ustawieÒ YAML [7, 14, 28])
+-- 10. ULT (p1, p2, p3 - z Twoich poprzednich ustawieÔøΩ YAML [7, 14, 28])
 INSERT INTO IndicatorParameter (id_indicator, [name], [type], [value])
 VALUES 
 (10, 'p1', 'int', 7),
@@ -121,11 +121,11 @@ VALUES
 INSERT INTO IndicatorParameter (id_indicator, [name], [type], [value])
 VALUES (11, 'period', 'int', 14);
 
--- 12. TRIX (Domyúlny okres 18 z definicji YAML)
+-- 12. TRIX (DomyÔøΩlny okres 18 z definicji YAML)
 INSERT INTO IndicatorParameter (id_indicator, [name], [type], [value])
 VALUES (12, 'N', 'int', 18);
 
--- 13. BOP (Domyúlny okres 14 z definicji YAML)
+-- 13. BOP (DomyÔøΩlny okres 14 z definicji YAML)
 INSERT INTO IndicatorParameter (id_indicator, [name], [type], [value])
 VALUES (13, 'N', 'int', 14);
 
@@ -133,7 +133,7 @@ VALUES (13, 'N', 'int', 14);
 INSERT INTO IndicatorParameter (id_indicator, [name], [type], [value])
 VALUES 
 (14, 'N', 'int', 20),
-(14, 'K', 'float', 2.0); -- Przechowywane jako INT (wartoúÊ: 2)
+(14, 'K', 'float', 2.0); -- Przechowywane jako INT (wartoÔøΩÔøΩ: 2)
 
 -- EMA
 INSERT INTO IndicatorParameter (id_indicator, [name], [type], [value])
@@ -148,7 +148,7 @@ VALUES
 (17, 'N', 'int', 20),
 (17, 'K', 'float', 1.5);
 
-PRINT 'Wszystkie wskaüniki (1-14) wraz z ich parametrami zosta≥y za≥adowane statycznie!';
+PRINT 'Wszystkie wskaÔøΩniki (1-14) wraz z ich parametrami zostaÔøΩy zaÔøΩadowane statycznie!';
 
 SELECT TOP (10) [type] FROM UserType;
 SELECT TOP (10) ticker, [name] FROM Instrument;
@@ -158,6 +158,6 @@ SELECT TOP (10) [type] FROM Source;
 SELECT TOP (10) code, [name], has_fixed_bounds, [min], [max] FROM Code;
 
 -- ============================================================================
--- PODGL•D SKONFIGUROWANYCH WSKAèNIK”W I ICH PARAMETR”W (14 POZYCJI)
+-- PODGLÔøΩD SKONFIGUROWANYCH WSKAÔøΩNIKÔøΩW I ICH PARAMETRÔøΩW (14 POZYCJI)
 -- ============================================================================
 

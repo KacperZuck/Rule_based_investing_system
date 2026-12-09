@@ -76,11 +76,12 @@ def render_dashbord():
         st.session_state.simulation_running = False
         st.session_state.force_reload = False
 
-    # Jeśli zmienił się sam zakres symulacji (suwak/pole sim_range), aktualizujemy go bez resetowania UserManagera
     if st.session_state.get('sim_range') != user_sim_range:
         st.session_state.sim_range = user_sim_range
         if not st.session_state.get('in_simulation_mode', False):
             st.session_state.simulation_step = min(user_sim_range, len(st.session_state.full_df))
+            if 'portfolio' in st.session_state:
+                st.session_state.portfolio.reset()
 
     # --- 3. INICJALIZACJA I WYBÓR STRATEGII W PASKU BOCZNYM ---
     if 'in_simulation_mode' not in st.session_state:
@@ -132,13 +133,17 @@ def render_dashbord():
     else:
         render_simulation_controls(init_simulation_mode)
 
-    # --- 4. GŁÓWNA SEKCJA WYKRESÓW I TABEL ---
+
     if selected_strat:
         u_manager = st.session_state.user_manager
         df = st.session_state.full_df
 
-        # Jednorazowa wektorowa pre-kalkulacja (lub natychmiastowy odczyt z bufora RAM)
-        u_manager.ensure_precalculated(df, selected_strat)
+        if selected_strat:
+            u_manager = st.session_state.user_manager
+            df = st.session_state.full_df
+
+            start_sim_idx = max(0, len(df) - st.session_state.sim_range)
+            u_manager.ensure_precalculated(df, selected_strat, sim_start_idx=start_sim_idx)
 
         st.subheader(f"📈 Wykres instrumentu i Sygnały — {selected_strat}")
         plotter = StrategyPlot(selected_strat, u_manager, show_signals=st.session_state.in_simulation_mode)
@@ -158,7 +163,6 @@ def render_dashbord():
                 comp_header, comp_table_placeholder, comp_chart_placeholder
             )
 
-        start_sim_idx = max(0, len(df) - st.session_state.sim_range)
         new_tick = start_sim_idx + st.session_state.simulation_step
 
         # Obsługa pętli symulacji

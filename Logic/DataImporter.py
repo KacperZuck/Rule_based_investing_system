@@ -189,16 +189,18 @@ def validate_ohlcv_dataframe(df_raw: pd.DataFrame) -> ValidationReport:
     }
     return ValidationReport(is_valid=True, df_clean=df, errors=[], warnings=warnings, stats=stats)
 
-
 def compare_with_existing_series(df_new: pd.DataFrame, df_existing: Optional[pd.DataFrame]) -> ComparisonReport:
     """
     Porównuje zwalidowany plik lokalny z obecnym szeregiem czasowym w bazie SQL.
-    Zezwala na nadpisanie wyłącznie wtedy, gdy nowy plik stanowi zaktualizowaną wersję
-    (zawiera nowe świece oraz nie ucina dotychczasowej historii).
+    Zezwala na pełne nadpisanie wyłącznie wtedy, gdy nowy plik wnosi nowe świece
+    oraz zachowuje pełną dotychczasową historię (nie ucina najstarszych dat).
     """
     new_dates = _normalize_dates_naive(pd.DatetimeIndex(df_new["time_stamp"]))
     file_count = len(new_dates)
-    file_last = new_dates.max().strftime("%Y-%m-%d")
+    file_first_ts = new_dates.min()
+    file_last_ts = new_dates.max()
+    file_first = file_first_ts.strftime("%Y-%m-%d")
+    file_last = file_last_ts.strftime("%Y-%m-%d")
 
     if df_existing is None or df_existing.empty:
         return ComparisonReport(
@@ -214,22 +216,27 @@ def compare_with_existing_series(df_new: pd.DataFrame, df_existing: Optional[pd.
 
     existing_dates = _normalize_dates_naive(df_existing.index)
     db_count = len(existing_dates)
+    db_first_ts = existing_dates.min()
     db_last_ts = existing_dates.max()
+    db_first = db_first_ts.strftime("%Y-%m-%d")
     db_last = db_last_ts.strftime("%Y-%m-%d")
 
-    # Liczba świec z datami nieobecnymi dotąd w bazie (w tym nowszych niż ostatnia świeca w bazie)
     unseen_dates = new_dates.difference(existing_dates)
     strictly_newer_dates = new_dates[new_dates > db_last_ts]
+    lost_existing_dates = existing_dates.difference(new_dates)
     new_candles_count = len(unseen_dates)
 
-    if len(strictly_newer_dates) > 0 or (new_candles_count > 0 and file_count > db_count):
-        if file_count >= db_count:
+    preserves_history = (file_first_ts <= db_first_ts) and (len(lost_existing_dates) == 0)
+
+    if len(strictly_newer_dates) > 0 or (new_candles_count > 0 and preserves_history):
+        if preserves_history and file_count >= db_count:
             return ComparisonReport(
                 status="UPDATE_OVERWRITE",
                 can_overwrite=True,
                 message=(
                     f"Wykryto zaktualizowaną wersję serii czasowej (+{new_candles_count} nowych świec, "
-                    f"zakres do {file_last} wobec {db_last} w bazie). Można bezpiecznie nadpisać stare dane."
+                    f"zakres {file_first}..{file_last} pokrywa historię bazy {db_first}..{db_last}). "
+                    f"Można bezpiecznie nadpisać stare dane."
                 ),
                 db_count=db_count,
                 file_count=file_count,
@@ -243,8 +250,8 @@ def compare_with_existing_series(df_new: pd.DataFrame, df_existing: Optional[pd.
                 can_overwrite=False,
                 message=(
                     f"Plik zawiera {len(strictly_newer_dates)} nowszych świec (do {file_last}), "
-                    f"ale ma łącznie mniej rekordów ({file_count}) niż baza ({db_count}). "
-                    f"Pełne nadpisanie usunęłoby starszą historię – zalecane dopisanie tylko nowych świec."
+                    f"ale pomija {len(lost_existing_dates)} starszych dat z bazy (plik od {file_first}, "
+                    f"baza od {db_first}). Pełne nadpisanie zostało zablokowane – zalecane dopisanie tylko nowych świec."
                 ),
                 db_count=db_count,
                 file_count=file_count,

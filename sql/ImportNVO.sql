@@ -10,7 +10,7 @@ CREATE TABLE #CandleStaging (
 );
 
 BULK INSERT #CandleStaging
-FROM 'C:\Users\zucek\PycharmProjects\Inzynierka\Data\ndaq_us_d.csv'
+FROM 'C:\Users\zucek\PycharmProjects\Inzynierka\Data\nvo_us_d.csv'
 WITH (
     FIRSTROW = 2,          -- Pomijamy pierwszy wiersz (nag��wki: Reposietories, Otwarcie itd.)
     FIELDTERMINATOR = ',', -- Separator kolumn (je�li w pliku masz �redniki, zmie� na ';')
@@ -19,7 +19,7 @@ WITH (
 );
 
 DECLARE @instrumentID INT;
-SELECT @instrumentID = id_instrument FROM Instrument WHERE ticker = 'NDAQ'; -- 
+SELECT @instrumentID = id_instrument FROM Instrument WHERE ticker = 'NOV'; -- 
 
 INSERT INTO Candle (id_instrument, time_stamp, [open], [high], [low], [close], [volume])
 SELECT 

@@ -24,8 +24,8 @@ SEED_SQL_FILES = [
 
 INITIAL_CSV_IMPORTS = [
     ("MSFT", "msft_us_d.csv"),
-    ("NDAQ", "ndaq_us_d.csv"),
-    ("NOV", "nov_us_d.csv"),
+    ("QQQ", "qqq_us_d.csv"),
+    ("NVO", "nvo_us_d.csv"),
 ]
 
 

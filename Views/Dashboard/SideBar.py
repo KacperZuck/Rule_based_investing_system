@@ -24,7 +24,7 @@ def render_sidebar_controls(ticker):
     max_candles = max(min_candles, max_candles)
     user_data_range = st.sidebar.number_input(
         "Ilość pobranych serii czasowych",
-        min_value=min_candles, max_value=max_candles, value=min(830, max_candles), step=25
+        min_value=min_candles, max_value=max_candles, value=min(1000, max_candles), step=25
     )
 
     user_sim_range = st.session_state.get('user_sim_range', 90)

@@ -96,8 +96,8 @@ streamlit run App.py --server.headless true
 
 Aplikacja uruchamia się domyślnie pod adresem `http://localhost:8501` i wyświetla ekran **Logowanie / Rejestracja**. Można utworzyć własne konto w zakładce *Rejestracja* albo zalogować się na predefiniowane konto testowe z wgranymi strategiami z rozdziału 5 (zdefiniowane w `sql/User_Strategys.sql`):
 
-- **Login / e-mail:** `[wpisz login/email z User_Strategys.sql]`
-- **Hasło:** `[wpisz hasło z User_Strategys.sql]`
+- **Login / e-mail:** `[admin/admin@admin.com]`
+- **Hasło:** `TWOJE_HASLO`
 
 ## Konfiguracje strategii badanych w rozdziale 5
 

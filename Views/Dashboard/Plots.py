@@ -131,15 +131,15 @@ class StrategyPlot:
             fig.update_xaxes(rangeslider_visible=False, row=i, col=1, type='category',
                              categoryorder='category ascending', nticks=10)
 
-        self.container.plotly_chart(fig, use_container_width=True)
+        self.container.plotly_chart(fig, use_container_width="stretch")
 
     def _render_signals(self, fig, df_data, df_res, y_axis_data=None, row=1, col=1):
         if df_res is None or df_res.empty or self.strategy_name not in df_res.columns:
             return
 
         current_res = df_res.loc[df_res.index.isin(df_data.index)]
-        buy = df_res[current_res[self.strategy_name] == 1]
-        sell = df_res[current_res[self.strategy_name] == -1]
+        buy = current_res[current_res[self.strategy_name] == 1]
+        sell = current_res[current_res[self.strategy_name] == -1]
 
         buy_dates = buy.index.strftime('%Y-%m-%d') if hasattr(buy.index, 'strftime') else buy.index
         sell_dates = sell.index.strftime('%Y-%m-%d') if hasattr(sell.index, 'strftime') else sell.index

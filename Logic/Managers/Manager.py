@@ -16,6 +16,7 @@ class Manager():
         self._full_df_data = pd.DataFrame()
         self._full_df_signals = pd.DataFrame()
         self._full_df_strategy_results = pd.DataFrame()
+        self._sim_start_idx = 0
 
     def get_or_create_indicator(self, type, params, columns="CLOSE"):
         if not isinstance(params, list):
@@ -86,20 +87,21 @@ class Manager():
 
     def recalculate_strategy_voting(self, strategy_name):
         """
-        Błyskawicznie przelicza samo głosowanie strategii po odznaczeniu/zaznaczeniu wskaźnika
-        lub zmianie progów Threshold Buy/Sell (bez ponownego liczenia wskaźników!).
+        przelicza samo głosowanie strategii po odznaczeniu/zaznaczeniu wskaźnika
+        lub zmianie progów Threshold Buy/Sell
         """
         strategy = self.strategies.get(strategy_name)
         if not strategy:
             return
 
+        start_idx = getattr(self, "_sim_start_idx", 0)
         if not self._full_df_signals.empty:
-            full_votes = strategy.run_voting(self._full_df_signals)
+            full_votes = strategy.run_voting(self._full_df_signals, start_idx=start_idx)
             self._full_df_strategy_results[strategy_name] = full_votes
             current_len = len(self.df_data)
             self.df_strategy_results[strategy_name] = full_votes.iloc[:current_len]
         elif not self.df_signals.empty:
-            self.df_strategy_results[strategy_name] = strategy.run_voting(self.df_signals)
+            self.df_strategy_results[strategy_name] = strategy.run_voting(self.df_signals, start_idx=start_idx)
 
     def calculate(self, df):
         self.df_data = df.copy()
@@ -107,7 +109,7 @@ class Manager():
         self._full_df_signals = pd.DataFrame()
         self._full_df_strategy_results = pd.DataFrame()
 
-    def load_strategy(self, strategy_name, force=False):
+    def load_strategy(self, strategy_name, force=False, start_idx=None):
         strategy = self.strategies.get(strategy_name)
         if not strategy:
             return
@@ -143,21 +145,24 @@ class Manager():
                 else:
                     self.df_signals[sig_col_name] = 0
 
-        self.df_strategy_results[strategy.name] = strategy.run_voting(self.df_signals)
+        eff_start = self._sim_start_idx if start_idx is None else int(start_idx)
+        self.df_strategy_results[strategy.name] = strategy.run_voting(self.df_signals, start_idx=eff_start)
 
-    def ensure_precalculated(self, full_df: pd.DataFrame, strategy_name: str):
+    def ensure_precalculated(self, full_df: pd.DataFrame, strategy_name: str, sim_start_idx: int = 0):
         """Wywoływane na starcie. Wektorowo przelicza cały okres i buforuje w pamięci RAM."""
+        sim_start_idx = max(0, int(sim_start_idx))
         needs_recalc = (
-            self._full_df_data.empty
-            or len(self._full_df_data) != len(full_df)
-            or strategy_name not in self._full_df_strategy_results.columns
+                self._full_df_data.empty
+                or len(self._full_df_data) != len(full_df)
+                or strategy_name not in self._full_df_strategy_results.columns
         )
 
         if needs_recalc:
+            self._sim_start_idx = sim_start_idx
             current_len = len(self.df_data) if not self.df_data.empty else len(full_df)
 
             self.df_data = full_df.copy()
-            self.load_strategy(strategy_name, force=True)
+            self.load_strategy(strategy_name, force=True, start_idx=sim_start_idx)
 
             self._full_df_data = self.df_data.copy()
             self._full_df_signals = self.df_signals.copy()
@@ -168,6 +173,10 @@ class Manager():
                     ind._full_results = ind.results.copy()
 
             self.set_simulation_slice(current_len)
+        elif self._sim_start_idx != sim_start_idx:
+            # Zmieniło się samo okno symulacji -> błyskawicznie przelicz tylko głosowanie
+            self._sim_start_idx = sim_start_idx
+            self.recalculate_strategy_voting(strategy_name)
 
     def set_simulation_slice(self, end_idx: int):
         """Błyskawicznie ustawia wycinek widocznych danych do kroku end_idx (O(1))."""

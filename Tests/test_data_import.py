@@ -81,3 +81,15 @@ class TestDataImportValidation:
         c_part = compare_with_existing_series(df_partial, df_existing_db)
         assert c_part.status == "PARTIAL_NEWER"
         assert c_part.can_overwrite is False
+
+    def test_same_length_shifted_window_blocks_overwrite_to_protect_history(self):
+        """Plik o tej samej liczbie rekordów, ale z późniejszą datą początkową, nie może nadpisać historii."""
+        df_db_clean = validate_ohlcv_dataframe(_sample_valid_df(periods=60, start="2024-01-01")).df_clean
+        df_existing = df_db_clean.set_index("time_stamp")
+
+        df_shifted = validate_ohlcv_dataframe(_sample_valid_df(periods=60, start="2024-01-22")).df_clean
+        cmp_res = compare_with_existing_series(df_shifted, df_existing)
+
+        assert cmp_res.status == "PARTIAL_NEWER"
+        assert cmp_res.can_overwrite is False
+        assert cmp_res.new_candles_count > 0

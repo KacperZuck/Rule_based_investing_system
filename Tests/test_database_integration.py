@@ -89,7 +89,7 @@ class TestDatabaseIntegration:
         all_inst = market_repo.get_all_instruments()
         assert not all_inst.empty, "Brak instrumentów w bazie danych."
 
-        ticker = "NDAQ" if "NDAQ" in all_inst.values else str(all_inst.iloc[0]["ticker"])
+        ticker = "QQQ" if "QQQ" in all_inst.values else str(all_inst.iloc[0]["ticker"])
         instrument = market_repo.get_instrument(ticker=ticker)
         assert instrument is not None, f"Nie znaleziono metadanych instrumentu {ticker}."
 

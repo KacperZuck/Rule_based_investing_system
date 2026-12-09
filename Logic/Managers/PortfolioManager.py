@@ -254,31 +254,6 @@ class PortfolioManager:
         existing_cols = [c for c in cols_order if c in df_daily.columns]
         return df_daily[existing_cols].set_index('Data')
 
-    def fast_forward_vectorized(self, dates_index, prices_series: pd.Series, signals_series: pd.Series):
-        """
-        Błyskawicznie przelicza pozostały zakres symulacji (dla przycisku 'Pomiń do końca')
-        na czystych tablicach NumPy bez narzutu indeksowania Pandas (.iloc).
-        """
-        if prices_series.empty:
-            return
-
-        prices_arr = prices_series.to_numpy(dtype=float)
-        signals_arr = signals_series.to_numpy(dtype=int)
-        if hasattr(dates_index, 'strftime'):
-            dates_arr = dates_index.strftime('%Y-%m-%d').to_numpy()
-        else:
-            dates_arr = dates_index.astype(str).to_numpy()
-
-        self._init_bh(float(prices_arr[0]))
-
-        for idx in range(len(prices_arr)):
-            sig = int(signals_arr[idx])
-            price = float(prices_arr[idx])
-            d_str = str(dates_arr[idx])
-
-            if sig != 0:
-                self.process_signal(sig, price, d_str)
-            self.update_current_value(d_str, price)
 
     def get_history_df(self):
         return pd.DataFrame(self.trades)

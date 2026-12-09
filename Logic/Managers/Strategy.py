@@ -16,8 +16,7 @@ class Strategy:
         self.threshold_buy = float(threshold_buy) if threshold_buy is not None else 0.5
         self.results = pd.Series(dtype=int)
 
-    def run_voting(self, manager_df):
-
+    def run_voting(self, manager_df: pd.DataFrame, start_idx: int = 0) -> pd.Series:
         active_configs = [conf for conf in self.signal_configs if conf.get('enabled', True)]
         if not active_configs or manager_df.empty:
             self.results = pd.Series(0, index=manager_df.index)
@@ -42,6 +41,9 @@ class Strategy:
         result = pd.Series(0, index=manager_df.index)
         result[cond_buy & ~is_tie] = 1
         result[cond_sell & ~is_tie] = -1
+
+        if start_idx > 0:
+            result.iloc[:start_idx] = 0
         set_state = result.replace(0, pd.NA).ffill().fillna(0)
 
         impulses = pd.Series(0, index=manager_df.index)
