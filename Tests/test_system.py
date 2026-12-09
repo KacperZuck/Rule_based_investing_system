@@ -379,19 +379,24 @@ class TestIndicatorEdgeCases:
 
     def test_macd_constant_zero_and_batch_update_consistency(self):
         macd_cls = _get_indicator_cls("MACD")
+
         flat = [100.0] * 50
         df_flat = make_ohlcv_df(flat, opens=flat, highs=flat, lows=flat)
-        res = macd_cls("MACD[12, 26, 9]", [12, 26, 9], CLOSE_COLS).count(df_flat)
-        assert np.allclose(res["MACD[12, 26, 9]"].dropna().to_numpy(dtype=float), 0.0, atol=1e-9)
-        assert np.allclose(res["MACD[12, 26, 9]_SLINE"].dropna().to_numpy(dtype=float), 0.0, atol=1e-9)
+        res_flat = macd_cls("MACD[12, 26, 9]", [12, 26, 9], CLOSE_COLS).count(df_flat)
+        assert list(res_flat.columns) == ["MACD[12, 26, 9]"]
+        assert np.allclose(res_flat["MACD[12, 26, 9]"].dropna().to_numpy(dtype=float), 0.0, atol=1e-9)
 
         prices = 100.0 + np.sin(np.linspace(0, 8, 80)) * 15.0 + np.linspace(0, 10, 80)
         df = make_ohlcv_df(prices)
+        res = macd_cls("MACD[12, 26, 9]", [12, 26, 9], CLOSE_COLS).count(df)
+
+        close = df[CANDLESTICK["CLOSE"]].astype(float)
+        macd_line = close.ewm(span=12, adjust=False).mean() - close.ewm(span=26, adjust=False).mean()
+        expected_hist = macd_line - macd_line.ewm(span=9, adjust=False).mean()
+        assert np.allclose(res["MACD[12, 26, 9]"].to_numpy(dtype=float), expected_hist.to_numpy(dtype=float), atol=1e-9)
+
         _assert_batch_equals_incremental(
             macd_cls, "MACD[12, 26, 9]", [12, 26, 9], CLOSE_COLS, df, split_idx=45, col_to_check="MACD[12, 26, 9]"
-        )
-        _assert_batch_equals_incremental(
-            macd_cls, "MACD[12, 26, 9]", [12, 26, 9], CLOSE_COLS, df, split_idx=45, col_to_check="MACD[12, 26, 9]_SLINE"
         )
 
     def test_bollinger_bands_flat_price_ordering_and_consistency(self):
@@ -418,28 +423,24 @@ class TestIndicatorEdgeCases:
     def test_mfi_rising_falling_flat_and_tp_vs_mf_direction_consistency(self):
         mfi_cls = _get_indicator_cls("MFI")
 
-        # 1. Ceny ściśle rosnące -> brak ujemnego przepływu -> MFI == 100.0
         rising = np.linspace(100.0, 150.0, 40)
         df_up = make_ohlcv_df(rising, highs=rising + 1.0, lows=rising - 1.0, volumes=np.full(40, 5000.0))
         res_up = mfi_cls("MFI[14]", [14], OHLCV_COLS).count(df_up)["MFI[14]"].iloc[14:]
         assert np.allclose(res_up.to_numpy(dtype=float), 100.0)
         _assert_batch_equals_incremental(mfi_cls, "MFI[14]", [14], OHLCV_COLS, df_up, split_idx=25)
 
-        # 2. Ceny ściśle spadające -> MFI == 0.0
         falling = np.linspace(150.0, 100.0, 40)
         df_dn = make_ohlcv_df(falling, highs=falling + 1.0, lows=falling - 1.0, volumes=np.full(40, 5000.0))
         res_dn = mfi_cls("MFI[14]", [14], OHLCV_COLS).count(df_dn)["MFI[14]"].iloc[14:]
         assert np.allclose(res_dn.to_numpy(dtype=float), 0.0)
         _assert_batch_equals_incremental(mfi_cls, "MFI[14]", [14], OHLCV_COLS, df_dn, split_idx=25)
 
-        # 3. Stała cena -> brak dzielenia przez zero -> MFI == 50.0
         flat = np.full(40, 100.0)
         df_flat = make_ohlcv_df(flat, opens=flat, highs=flat, lows=flat, volumes=np.full(40, 5000.0))
         res_flat = mfi_cls("MFI[14]", [14], OHLCV_COLS).count(df_flat)["MFI[14]"].iloc[14:]
         assert np.allclose(res_flat.to_numpy(dtype=float), 50.0)
         _assert_batch_equals_incremental(mfi_cls, "MFI[14]", [14], OHLCV_COLS, df_flat, split_idx=25)
 
-        # 4. Test regresyjny: TP stale rośnie, ale wolumen skacze góra/dół (RMF spada mimo wzrostu TP)
         prices = np.linspace(100.0, 130.0, 50)
         volumes = np.where(np.arange(50) % 2 == 0, 10000.0, 1000.0)
         df_div = make_ohlcv_df(prices, highs=prices + 1.0, lows=prices - 1.0, volumes=volumes)
