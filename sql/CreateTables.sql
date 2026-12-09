@@ -154,7 +154,7 @@ CREATE TABLE IndicatorParameter (
     id_indicator INT NOT NULL,
     [name] VARCHAR(50) NOT NULL,
     [type] VARCHAR(20),
-    [value] FLOAT NOT NULL,
+    [value] INT NOT NULL,
     CONSTRAINT FK_IndicatorParameter_Indicator FOREIGN KEY (id_indicator) REFERENCES Indicator(id_indicator) ON DELETE CASCADE
 );
 
